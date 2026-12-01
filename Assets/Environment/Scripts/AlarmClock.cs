@@ -4,6 +4,8 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class AlarmClock : MonoBehaviour, IInteractable
 {
+    [SerializeField] float sleepinessRelief = 0.2f;   // how much turning it off wakes you up
+
     public bool IsRinging { get; private set; } = true;
     public float TimeRinging { get; private set; }
 
@@ -27,5 +29,8 @@ public class AlarmClock : MonoBehaviour, IInteractable
         if (!IsRinging) return;
         IsRinging = false;
         source.Stop();
+
+        if (Sleepiness.Instance != null)
+            Sleepiness.Instance.Reduce(sleepinessRelief);
     }
 }

@@ -1,0 +1,78 @@
+using StarterAssets;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+// Put this on PlayerCapsule.
+// Turns the sleepiness value into walk speed and screen effects.
+public class SleepEffects : MonoBehaviour
+{
+    [SerializeField] Volume volume;
+
+    [Header("Walking")]
+    [SerializeField] float baseMoveSpeed = 2f;
+    [SerializeField, Range(0.1f, 1f)] float slowestMultiplier = 0.45f;
+
+    [Header("Screen")]
+    [SerializeField] float effectsStartAt = 0.2f;
+    [SerializeField] float maxVignette = 0.55f;
+    [SerializeField] float maxDesaturation = -60f;
+    [SerializeField] float maxDarkening = -0.6f;
+    [SerializeField] float easeTime = 1f;
+
+    Sleepiness sleepiness;
+    FirstPersonController controller;
+    Vignette vignette;
+    ColorAdjustments colorAdjustments;
+    DepthOfField depthOfField;
+    float amount, amountVelocity;
+
+    void Awake()
+    {
+        sleepiness = GetComponent<Sleepiness>();
+        controller = GetComponent<FirstPersonController>();
+
+        if (volume == null)
+        {
+            Debug.LogWarning("SleepEffects: no Volume assigned, screen effects are off.");
+            return;
+        }
+
+        volume.profile.TryGet(out vignette);
+        volume.profile.TryGet(out colorAdjustments);
+        volume.profile.TryGet(out depthOfField);
+
+        if (vignette == null) Debug.LogWarning("SleepEffects: add a Vignette override to the Volume profile.");
+        if (colorAdjustments == null) Debug.LogWarning("SleepEffects: add a Color Adjustments override to the Volume profile.");
+        if (depthOfField == null) Debug.LogWarning("SleepEffects: add a Depth Of Field override to the Volume profile.");
+    }
+
+    void Update()
+    {
+        // Ease the value so big drops (finishing a task) fade in smoothly.
+        float target = Mathf.Clamp01(Mathf.InverseLerp(effectsStartAt, 1f, sleepiness.Value));
+        amount = Mathf.SmoothDamp(amount, target, ref amountVelocity, easeTime);
+
+        // Slower walk. Sprint is locked to walk speed, so Shift does nothing.
+        float speed = baseMoveSpeed * Mathf.Lerp(1f, slowestMultiplier, amount);
+        controller.MoveSpeed = speed;
+        controller.SprintSpeed = speed;
+
+        if (vignette != null)
+            vignette.intensity.Override(Mathf.Lerp(0f, maxVignette, amount));
+
+        if (colorAdjustments != null)
+        {
+            colorAdjustments.saturation.Override(Mathf.Lerp(0f, maxDesaturation, amount));
+            colorAdjustments.postExposure.Override(Mathf.Lerp(0f, maxDarkening, amount));
+        }
+
+        if (depthOfField != null)
+        {
+            depthOfField.mode.Override(DepthOfFieldMode.Gaussian);
+            depthOfField.gaussianStart.Override(Mathf.Lerp(25f, 1f, amount));
+            depthOfField.gaussianEnd.Override(Mathf.Lerp(35f, 5f, amount));
+            depthOfField.gaussianMaxRadius.Override(Mathf.Lerp(0.5f, 1.2f, amount));
+        }
+    }
+}
