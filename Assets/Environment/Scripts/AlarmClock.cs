@@ -1,15 +1,22 @@
 using UnityEngine;
 
-// Put this on the AlarmClock cube (needs the Audio Source already on it).
+// Put this on each alarm clock (needs an Audio Source on it, with Play On Awake turned OFF).
+// Alarms don't ring by themselves: the AlarmSequence tells each one when to start.
 [RequireComponent(typeof(AudioSource))]
 public class AlarmClock : MonoBehaviour, IInteractable
 {
-    [SerializeField] float sleepinessRelief = 0.2f;   // how much turning it off wakes you up
+    static int ringingCount;
+    public static bool AnyRinging => ringingCount > 0;
 
-    public bool IsRinging { get; private set; } = true;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => ringingCount = 0;
+
+    [SerializeField, Range(0f, 1f)] float sleepinessAfterTurnOff = 0f;   // 0 = fully awake again
+
+    public bool IsRinging { get; private set; }
     public float TimeRinging { get; private set; }
 
-    // The "E" prompt only shows while the alarm is still ringing.
+    // The "E" prompt only shows while this alarm is ringing.
     public bool CanInteract => IsRinging;
 
     AudioSource source;
@@ -17,6 +24,13 @@ public class AlarmClock : MonoBehaviour, IInteractable
     void Awake()
     {
         source = GetComponent<AudioSource>();
+        source.loop = true;
+    }
+
+    void Start()
+    {
+        // Safety net in case Play On Awake was left on.
+        if (!IsRinging && source.isPlaying) source.Stop();
     }
 
     void Update()
@@ -24,13 +38,25 @@ public class AlarmClock : MonoBehaviour, IInteractable
         if (IsRinging) TimeRinging += Time.deltaTime;
     }
 
+    public void StartRinging()
+    {
+        if (IsRinging) return;
+
+        IsRinging = true;
+        TimeRinging = 0f;
+        ringingCount++;
+        source.Play();
+    }
+
     public void Interact()
     {
         if (!IsRinging) return;
+
         IsRinging = false;
+        ringingCount--;
         source.Stop();
 
         if (Sleepiness.Instance != null)
-            Sleepiness.Instance.Reduce(sleepinessRelief);
+            Sleepiness.Instance.SetTo(sleepinessAfterTurnOff);
     }
 }

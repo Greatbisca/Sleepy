@@ -20,12 +20,22 @@ public class SleepEffects : MonoBehaviour
     [SerializeField] float maxDarkening = -0.6f;
     [SerializeField] float easeTime = 1f;
 
+    [Header("Full blur (used by ExtraBlur = 1)")]
+    [SerializeField] float fullBlurStart = 0.1f;
+    [SerializeField] float fullBlurEnd = 2f;
+
     Sleepiness sleepiness;
     FirstPersonController controller;
     Vignette vignette;
     ColorAdjustments colorAdjustments;
     DepthOfField depthOfField;
     float amount, amountVelocity;
+
+    // 0-1. Other scripts can blur the whole view for a moment (e.g. waking up).
+    public float ExtraBlur { get; set; }
+
+    // True while something else is moving the body (e.g. the pull to bed).
+    public bool MovementLocked { get; set; }
 
     void Awake()
     {
@@ -55,6 +65,7 @@ public class SleepEffects : MonoBehaviour
 
         // Slower walk. Sprint is locked to walk speed, so Shift does nothing.
         float speed = baseMoveSpeed * Mathf.Lerp(1f, slowestMultiplier, amount);
+        if (MovementLocked) speed = 0f;
         controller.MoveSpeed = speed;
         controller.SprintSpeed = speed;
 
@@ -70,9 +81,9 @@ public class SleepEffects : MonoBehaviour
         if (depthOfField != null)
         {
             depthOfField.mode.Override(DepthOfFieldMode.Gaussian);
-            depthOfField.gaussianStart.Override(Mathf.Lerp(25f, 1f, amount));
-            depthOfField.gaussianEnd.Override(Mathf.Lerp(35f, 5f, amount));
-            depthOfField.gaussianMaxRadius.Override(Mathf.Lerp(0.5f, 1.2f, amount));
+            depthOfField.gaussianStart.Override(Mathf.Lerp(Mathf.Lerp(25f, 1f, amount), fullBlurStart, ExtraBlur));
+            depthOfField.gaussianEnd.Override(Mathf.Lerp(Mathf.Lerp(35f, 5f, amount), fullBlurEnd, ExtraBlur));
+            depthOfField.gaussianMaxRadius.Override(Mathf.Lerp(Mathf.Lerp(0.5f, 1.2f, amount), 1.5f, ExtraBlur));
         }
     }
 }
