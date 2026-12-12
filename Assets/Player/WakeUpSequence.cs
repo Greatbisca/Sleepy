@@ -1,0 +1,163 @@
+using System.Collections;
+using StarterAssets;
+using UnityEngine;
+
+// Put this on PlayerCapsule.
+// The game starts with the player lying in bed, eyes shut and the alarm ringing.
+// Eyes open slowly, then (when the player tries to move, or after a while) the
+// player sits up, stands, and gets control.
+public class WakeUpSequence : MonoBehaviour
+{
+    [Header("Where the head starts")]
+    [Tooltip("Empty object on the pillow. Its blue forward arrow should point at the ceiling.")]
+    [SerializeField] Transform lyingPose;
+
+    [Header("Timing (seconds)")]
+    [SerializeField] float eyesClosedTime = 1.5f;
+    [SerializeField] float eyesOpenTime = 4f;
+    [SerializeField] float maxLieTime = 12f;     // gets up by itself after this long
+    [SerializeField] float getUpTime = 3f;       // pillow to standing, in one move
+    [SerializeField, Range(0f, 1f)] float blurWhileLying = 0.7f;  // blur left while lying in bed (1 = max)
+    [SerializeField] float blurSettleTime = 2f;  // how long it takes to ease down to that level
+
+    FirstPersonController controller;
+    StarterAssetsInputs inputs;
+    SleepCamera sleepCamera;
+    EyeBlink eyes;
+    Sleepiness sleepiness;
+    SleepEffects effects;
+    Transform head;
+    Vector3 standLocalPos;
+
+    void Awake()
+    {
+        controller = GetComponent<FirstPersonController>();
+        inputs = GetComponent<StarterAssetsInputs>();
+        sleepCamera = GetComponent<SleepCamera>();
+        eyes = GetComponent<EyeBlink>();
+        sleepiness = GetComponent<Sleepiness>();
+        effects = GetComponent<SleepEffects>();
+
+        head = controller.CinemachineCameraTarget.transform;
+        standLocalPos = head.localPosition;
+
+        // No walking or looking until the player has gotten up.
+        controller.enabled = false;
+
+        // Sleepiness only starts rising once the player has control.
+        if (sleepiness != null) sleepiness.Paused = true;
+    }
+
+    void Start()
+    {
+        if (lyingPose == null)
+        {
+            Debug.LogWarning("WakeUpSequence: no Lying Pose assigned, skipping the intro.");
+            controller.enabled = true;
+            if (sleepiness != null) sleepiness.Paused = false;
+            if (TaskList.Instance != null) TaskList.Instance.Show();
+            return;
+        }
+
+        StartCoroutine(Run());
+    }
+
+    // Plays the intro again: back in bed, eyes shut, sleepiness reset.
+    public void Replay()
+    {
+        StopAllCoroutines();
+        controller.enabled = false;
+
+        if (sleepiness != null)
+        {
+            sleepiness.SetTo(0f);
+            sleepiness.Paused = true;
+        }
+
+        StartCoroutine(Run());
+    }
+
+    IEnumerator Run()
+    {
+        // SleepCamera also moves the head, so pause it during the intro.
+        if (sleepCamera != null) sleepCamera.enabled = false;
+
+        head.SetPositionAndRotation(lyingPose.position, lyingPose.rotation);
+        eyes.Hold(1f);
+        if (effects != null) effects.ExtraBlur = 1f;   // everything is a blur when the eyes first open
+        yield return new WaitForSeconds(eyesClosedTime);
+
+        // Eyes open slowly, with one heavy blink on the way.
+        yield return eyes.FadeTo(0.6f, eyesOpenTime * 0.35f);
+        yield return eyes.FadeTo(0.92f, eyesOpenTime * 0.15f);
+        yield return eyes.FadeTo(0f, eyesOpenTime * 0.5f);
+        eyes.Release();
+        Coroutine settle = effects != null ? StartCoroutine(SettleBlur()) : null;
+
+        // Lie there (breathing) until the player tries to move, or time runs out.
+        float waited = 0f;
+        while (waited < maxLieTime && inputs.move.sqrMagnitude < 0.01f)
+        {
+            waited += Time.deltaTime;
+            Vector3 breath = Vector3.up * Mathf.Sin(Time.time * 1.3f) * 0.006f;
+            head.SetPositionAndRotation(lyingPose.position + breath, lyingPose.rotation);
+            yield return null;
+        }
+
+        // Get up: one smooth move from the pillow to the standing view.
+        // The blur clears during this move and hits zero when control returns.
+        if (settle != null) StopCoroutine(settle);
+        Vector3 startPos = lyingPose.position;
+        Quaternion startRot = lyingPose.rotation;
+
+        Vector3 standPos = transform.TransformPoint(standLocalPos);
+        Quaternion standRot = transform.rotation;
+
+        yield return MoveHead(startPos, startRot, standPos, standRot, getUpTime);
+
+        // Hand everything back to the normal controls.
+        head.localPosition = standLocalPos;
+        head.localRotation = Quaternion.identity;
+        controller.enabled = true;
+        if (sleepCamera != null) sleepCamera.enabled = true;
+        if (sleepiness != null) sleepiness.Paused = false;
+        if (TaskList.Instance != null) TaskList.Instance.Show();
+    }
+
+    // Max blur when the eyes first open, easing down a little while still lying in bed.
+    IEnumerator SettleBlur()
+    {
+        for (float t = 0f; t < blurSettleTime; t += Time.deltaTime)
+        {
+            effects.ExtraBlur = Mathf.Lerp(1f, blurWhileLying, Mathf.SmoothStep(0f, 1f, t / blurSettleTime));
+            yield return null;
+        }
+
+        effects.ExtraBlur = blurWhileLying;
+    }
+
+    IEnumerator MoveHead(Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot, float seconds)
+    {
+        float blurFrom = effects != null ? effects.ExtraBlur : 0f;
+
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+            head.SetPositionAndRotation(Vector3.Lerp(fromPos, toPos, k), Quaternion.Slerp(fromRot, toRot, k));
+            if (effects != null) effects.ExtraBlur = Mathf.Lerp(blurFrom, 0f, k);
+            yield return null;
+        }
+
+        head.SetPositionAndRotation(toPos, toRot);
+        if (effects != null) effects.ExtraBlur = 0f;
+    }
+
+    // Shows the starting view in the Scene when PlayerCapsule is selected.
+    void OnDrawGizmosSelected()
+    {
+        if (lyingPose == null) return;
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(lyingPose.position, 0.12f);
+        Gizmos.DrawRay(lyingPose.position, lyingPose.forward * 0.6f);
+    }
+}
