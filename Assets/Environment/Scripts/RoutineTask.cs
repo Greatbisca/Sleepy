@@ -17,6 +17,9 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     public bool IsFinal => finalTask;
     public bool IsDone { get; private set; }
 
+    // Other scripts can react when the task is finished (e.g. the breakfast scene).
+    public event System.Action Completed;
+
     public bool CanInteract =>
         !IsDone && (!finalTask || TaskList.Instance == null || TaskList.Instance.Pending <= 1);
 
@@ -42,5 +45,7 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
 
         if (TaskList.Instance != null) TaskList.Instance.Complete(this);
         if (Sleepiness.Instance != null) Sleepiness.Instance.Reduce(sleepinessRelief);
+
+        Completed?.Invoke();
     }
 }
