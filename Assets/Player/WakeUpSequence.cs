@@ -20,6 +20,10 @@ public class WakeUpSequence : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float blurWhileLying = 0.7f;  // blur left while lying in bed (1 = max)
     [SerializeField] float blurSettleTime = 2f;  // how long it takes to ease down to that level
 
+    [Header("Sound")]
+    [SerializeField] AudioClip getUpSound;       // sheets rustling, a sigh... played as the player gets up
+    [SerializeField, Range(0f, 1f)] float getUpVolume = 0.8f;
+
     FirstPersonController controller;
     StarterAssetsInputs inputs;
     SleepCamera sleepCamera;
@@ -60,6 +64,15 @@ public class WakeUpSequence : MonoBehaviour
         }
 
         StartCoroutine(Run());
+    }
+
+    void PlayGetUpSound()
+    {
+        var src = GetComponent<AudioSource>();
+        if (getUpSound == null || src == null) return;
+
+        src.pitch = 1f;
+        src.PlayOneShot(getUpSound, getUpVolume);
     }
 
     // Plays the intro again: back in bed, eyes shut, sleepiness reset.
@@ -107,6 +120,7 @@ public class WakeUpSequence : MonoBehaviour
         // Get up: one smooth move from the pillow to the standing view.
         // The blur clears during this move and hits zero when control returns.
         if (settle != null) StopCoroutine(settle);
+        PlayGetUpSound();
         Vector3 startPos = lyingPose.position;
         Quaternion startRot = lyingPose.rotation;
 
