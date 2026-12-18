@@ -20,6 +20,10 @@ public class WakeUpSequence : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float blurWhileLying = 0.7f;  // blur left while lying in bed (1 = max)
     [SerializeField] float blurSettleTime = 2f;  // how long it takes to ease down to that level
 
+    [Header("Message")]
+    [Tooltip("Text shown on the black screen before the eyes open (also when waking up again after the pull to bed).")]
+    [SerializeField] IntroMessage introMessage;
+
     [Header("Sound")]
     [SerializeField] AudioClip getUpSound;       // sheets rustling, a sigh... played as the player gets up
     [SerializeField, Range(0f, 1f)] float getUpVolume = 0.8f;
@@ -98,6 +102,7 @@ public class WakeUpSequence : MonoBehaviour
         head.SetPositionAndRotation(lyingPose.position, lyingPose.rotation);
         eyes.Hold(1f);
         if (effects != null) effects.ExtraBlur = 1f;   // everything is a blur when the eyes first open
+        if (introMessage != null) yield return introMessage.Show();
         yield return new WaitForSeconds(eyesClosedTime);
 
         // Eyes open slowly, with one heavy blink on the way.

@@ -5,19 +5,28 @@ using UnityEngine;
 // Put this on an empty object (e.g. "Alarms") and drag the alarm clocks in, in order.
 // The first alarm rings at the start. Each next one rings a set time after the
 // previous one has been turned off.
+// Don't put the flying clock in this list: the breakfast scene starts that one.
 public class AlarmSequence : MonoBehaviour
 {
+    public static AlarmSequence Instance { get; private set; }
+
     [SerializeField] AlarmClock[] alarms;
     [SerializeField] float secondsBetweenAlarms = 25f;
 
     public bool AllOff { get; private set; }
     public event Action AllAlarmsOff;
 
+    void Awake()
+    {
+        Instance = this;
+    }
+
     void Start()
     {
         if (alarms == null || alarms.Length == 0)
         {
             Debug.LogWarning("AlarmSequence: no alarms assigned.");
+            AllOff = true;   // nothing to wait for, so nothing should stay locked
             return;
         }
 

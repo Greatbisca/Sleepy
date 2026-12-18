@@ -2,21 +2,30 @@ using System.Collections;
 using StarterAssets;
 using UnityEngine;
 
-// Put this on the breakfast chair, next to a RoutineTask (e.g. "Make breakfast and eat it").
-// When that task is done, the player sits down and eats. As they finish, the flying
-// clock starts ringing (and taking off) while they stand back up.
+// Put this on the breakfast chair, next to a RoutineTask (e.g. "Eat Breakfast").
+// When that task is done the player sits down and eats. Then the flying clock starts
+// ringing and takes off. Once it has passed over the player's head, the camera
+// follows it along its path. When it starts circling, the player stands up facing
+// the way it went and gets control back.
 [RequireComponent(typeof(RoutineTask))]
 public class BreakfastScene : MonoBehaviour
 {
     [Tooltip("Empty object at the seat: eye height, blue arrow looking at the table.")]
     [SerializeField] Transform seatPose;
-    [Tooltip("The alarm that starts ringing (and flying) when breakfast is over.")]
+    [Tooltip("The alarm that starts ringing (and flying) after breakfast. Keep it out of the AlarmSequence list.")]
     [SerializeField] AlarmClock flyingClock;
 
     [Header("Timing (seconds)")]
     [SerializeField] float sitDownTime = 2f;
-    [SerializeField] float eatTime = 10f;
-    [SerializeField] float standUpTime = 2f;
+    [SerializeField] float eatTime = 10f;            // the clock starts ringing after this long in the seat
+    [SerializeField] float standUpTime = 2.5f;
+    [SerializeField] float spawnTime = 1.5f;         // the clock grows into view this fast when it appears
+
+    [Header("Following the clock")]
+    [SerializeField] float maxWaitForPass = 8f;      // start following anyway if it never passes overhead
+    [SerializeField] float followTurnSpeed = 110f;   // degrees per second: a slow, dreamy turn
+    [SerializeField] float lingerAfterCircling = 2f; // keep watching this long once it circles
+    [SerializeField] float maxFollowTime = 20f;      // safety limit
 
     [Header("Sound")]
     [SerializeField] AudioClip eatingSound;
@@ -27,6 +36,7 @@ public class BreakfastScene : MonoBehaviour
     SleepCamera sleepCamera;
     Sleepiness sleepiness;
     AudioSource audioSource;
+    FlyingAlarm flight;
     Transform head;
     bool running;
 
@@ -45,6 +55,11 @@ public class BreakfastScene : MonoBehaviour
         sleepiness = controller.GetComponent<Sleepiness>();
         audioSource = controller.GetComponent<AudioSource>();
         head = controller.CinemachineCameraTarget.transform;
+        if (flyingClock != null)
+        {
+            flight = flyingClock.GetComponent<FlyingAlarm>();
+            flyingClock.gameObject.SetActive(false);   // it only appears once the player sits down
+        }
 
         task.Completed += OnTaskCompleted;
     }
@@ -68,7 +83,7 @@ public class BreakfastScene : MonoBehaviour
         if (sleepCamera != null) sleepCamera.enabled = false;
         if (sleepiness != null) sleepiness.Paused = true;
 
-        // Remember where the head was, so we can stand back up to exactly there.
+        // Remember how the head was, so we can stand back up to the same height and pitch.
         Vector3 startLocalPos = head.localPosition;
         Quaternion startLocalRot = head.localRotation;
 
@@ -80,20 +95,26 @@ public class BreakfastScene : MonoBehaviour
             audioSource.PlayOneShot(eatingSound, eatingVolume);
         }
 
+        if (flyingClock != null) StartCoroutine(SpawnClock());
+
         // Eating: stay in the seat with a slow, gentle movement.
         for (float t = 0f; t < eatTime; t += Time.deltaTime)
         {
-            float sway = Mathf.Sin(t * 1.2f);
-            Vector3 pos = seatPose.position + Vector3.up * (Mathf.Sin(t * 2.4f) * 0.008f);
-            Quaternion rot = seatPose.rotation * Quaternion.Euler(sway * 1.5f, 0f, sway * 0.8f);
-            head.SetPositionAndRotation(pos, rot);
+            SeatSway();
             yield return null;
         }
 
-        // The clock starts as you finish, so you hear it take off while standing up.
-        if (flyingClock != null) flyingClock.StartRinging();
+        if (flyingClock != null)
+        {
+            flyingClock.StartRinging();
+            yield return WaitForClockToPass();
+            yield return FollowClock();
+        }
 
+        // Stand up facing the way the clock went.
         Transform body = controller.transform;
+        body.rotation = Quaternion.Euler(0f, head.rotation.eulerAngles.y, 0f);
+
         Vector3 standPos = body.TransformPoint(startLocalPos);
         Quaternion standRot = body.rotation * startLocalRot;
         yield return MoveHead(head.position, head.rotation, standPos, standRot, standUpTime);
@@ -106,6 +127,82 @@ public class BreakfastScene : MonoBehaviour
         if (sleepiness != null) sleepiness.Paused = false;
 
         running = false;
+    }
+
+    // Stay seated until the clock has flown past the player (or the wait runs out).
+    IEnumerator WaitForClockToPass()
+    {
+        float closest = float.MaxValue;
+
+        for (float waited = 0f; waited < maxWaitForPass; waited += Time.deltaTime)
+        {
+            Vector3 d = flyingClock.transform.position - seatPose.position;
+            d.y = 0f;
+            float dist = d.magnitude;
+            closest = Mathf.Min(closest, dist);
+
+            if (dist > closest + 0.5f) yield break;   // it has gone past
+
+            SeatSway();
+            yield return null;
+        }
+    }
+
+    // The head stays in the seat but turns to track the clock, a little behind it.
+    IEnumerator FollowClock()
+    {
+        float circlingFor = 0f;
+
+        for (float t = 0f; t < maxFollowTime; t += Time.deltaTime)
+        {
+            Vector3 toClock = flyingClock.transform.position - head.position;
+
+            if (toClock.sqrMagnitude > 0.01f)
+            {
+                Quaternion want = Quaternion.LookRotation(toClock, Vector3.up);
+                head.rotation = Quaternion.RotateTowards(head.rotation, want, followTurnSpeed * Time.deltaTime);
+            }
+
+            head.position = seatPose.position + Vector3.up * SeatBob();
+
+            if (flight != null && flight.IsCircling)
+            {
+                circlingFor += Time.deltaTime;
+                if (circlingFor >= lingerAfterCircling) yield break;
+            }
+
+            yield return null;
+        }
+    }
+
+    // The clock appears where it was placed (e.g. on the dresser), growing from nothing.
+    IEnumerator SpawnClock()
+    {
+        Transform clock = flyingClock.transform;
+        Vector3 fullScale = clock.localScale;
+
+        clock.localScale = Vector3.zero;
+        flyingClock.gameObject.SetActive(true);
+
+        for (float t = 0f; t < spawnTime; t += Time.deltaTime)
+        {
+            clock.localScale = fullScale * Mathf.SmoothStep(0f, 1f, t / spawnTime);
+            yield return null;
+        }
+
+        clock.localScale = fullScale;
+    }
+
+    float SeatBob()
+    {
+        return Mathf.Sin(Time.time * 2.4f) * 0.008f;
+    }
+
+    void SeatSway()
+    {
+        float sway = Mathf.Sin(Time.time * 1.2f);
+        Quaternion rot = seatPose.rotation * Quaternion.Euler(sway * 1.5f, 0f, sway * 0.8f);
+        head.SetPositionAndRotation(seatPose.position + Vector3.up * SeatBob(), rot);
     }
 
     IEnumerator MoveHead(Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot, float seconds)
