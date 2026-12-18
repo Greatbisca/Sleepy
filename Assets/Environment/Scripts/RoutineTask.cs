@@ -10,18 +10,30 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     [SerializeField] float slowerWhenSleepy = 0.5f;
     [SerializeField, Range(0f, 1f)] float sleepinessRelief = 0.15f;
 
-    [Tooltip("Tick for 'Leave house and go to work': hidden and locked until every other task is done.")]
-    [SerializeField] bool finalTask;
+    [Header("Unlocking")]
+    [Tooltip("0 = available from the start. 1 = unlocks once every stage 0 task is done, 2 = once stages 0 and 1 are done, and so on. Locked tasks stay hidden from the list.")]
+    [SerializeField, Min(0)] int stage;
+    [Tooltip("Also stay locked until every alarm in the AlarmSequence has been turned off.")]
+    [SerializeField] bool needsAlarmsOff;
 
     public string Title => title;
-    public bool IsFinal => finalTask;
+    public int Stage => stage;
     public bool IsDone { get; private set; }
 
     // Other scripts can react when the task is finished (e.g. the breakfast scene).
     public event System.Action Completed;
 
-    public bool CanInteract =>
-        !IsDone && (!finalTask || TaskList.Instance == null || TaskList.Instance.Pending <= 1);
+    public bool IsLocked
+    {
+        get
+        {
+            if (TaskList.Instance != null && !TaskList.Instance.EarlierStagesDone(stage)) return true;
+            if (needsAlarmsOff && AlarmSequence.Instance != null && !AlarmSequence.Instance.AllOff) return true;
+            return false;
+        }
+    }
+
+    public bool CanInteract => !IsDone && !IsLocked;
 
     public float HoldSeconds
     {

@@ -6,7 +6,8 @@ using TMPro;
 using UnityEngine;
 
 // Put this on the small text in the top-right corner of the Canvas.
-// Tasks register themselves; finished ones get crossed out and then disappear.
+// Tasks register themselves; locked tasks stay hidden until they unlock, and
+// finished ones get crossed out and then disappear.
 [RequireComponent(typeof(TextMeshProUGUI), typeof(CanvasGroup))]
 public class TaskList : MonoBehaviour
 {
@@ -25,6 +26,7 @@ public class TaskList : MonoBehaviour
     TextMeshProUGUI text;
     CanvasGroup group;
     int pending;
+    int lastLocked;
 
     public int Pending => pending;
     public event Action AllTasksDone;
@@ -44,10 +46,30 @@ public class TaskList : MonoBehaviour
         if (FindFirstObjectByType<WakeUpSequence>() == null) Show();
     }
 
+    void Update()
+    {
+        // Reveal tasks as they unlock (e.g. when the last alarm is turned off).
+        int locked = 0;
+        foreach (Entry e in entries)
+            if (!e.done && e.task.IsLocked) locked++;
+
+        if (locked != lastLocked)
+        {
+            lastLocked = locked;
+            Refresh();
+        }
+    }
+
     // The wake-up intro calls this once the player has control.
     public void Show()
     {
         StartCoroutine(FadeIn());
+    }
+
+    // True when every task of an earlier stage is done.
+    public bool EarlierStagesDone(int stage)
+    {
+        return entries.TrueForAll(e => e.task.Stage >= stage || e.done);
     }
 
     public void Register(RoutineTask task)
@@ -94,8 +116,8 @@ public class TaskList : MonoBehaviour
 
         foreach (Entry e in entries)
         {
-            // "Leave for work" stays hidden until everything else is done.
-            if (e.task.IsFinal && !e.done && pending > 1) continue;
+            // Locked tasks stay hidden until they unlock.
+            if (!e.done && e.task.IsLocked) continue;
 
             if (e.done) sb.AppendLine("<alpha=#77><s>" + e.task.Title + "</s><alpha=#FF>");
             else sb.AppendLine(e.task.Title);

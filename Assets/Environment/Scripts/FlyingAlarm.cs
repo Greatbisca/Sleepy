@@ -34,6 +34,9 @@ public class FlyingAlarm : MonoBehaviour
     bool onOrbit;
     float fallSpeed;
 
+    // True while the clock is circling in the last room.
+    public bool IsCircling => state == State.Circling;
+
     void Awake()
     {
         alarm = GetComponent<AlarmClock>();
@@ -134,6 +137,38 @@ public class FlyingAlarm : MonoBehaviour
     void Follow()
     {
         transform.position = Vector3.SmoothDamp(transform.position, target, ref velocity, smoothTime);
+    }
+
+    // Shows the flight route in the Scene view when the clock is selected.
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.magenta;
+        Vector3 from = transform.position;
+
+        if (waypoints != null)
+        {
+            foreach (Transform w in waypoints)
+            {
+                if (w == null) continue;
+                Gizmos.DrawLine(from, w.position);
+                Gizmos.DrawWireSphere(w.position, 0.15f);
+                from = w.position;
+            }
+        }
+
+        if (circleCenter == null) return;
+
+        Gizmos.DrawLine(from, circleCenter.position);
+
+        const int segments = 48;
+        Vector3 prev = circleCenter.position + new Vector3(circleRadius, 0f, 0f);
+        for (int i = 1; i <= segments; i++)
+        {
+            float a = i * Mathf.PI * 2f / segments;
+            Vector3 p = circleCenter.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * circleRadius;
+            Gizmos.DrawLine(prev, p);
+            prev = p;
+        }
     }
 
     void Fall()
