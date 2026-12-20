@@ -7,6 +7,51 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: BathroomCup
+    second: {fileID: 2100000, guid: aa9dd9e103218874fbb032a246134843, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Black
+    second: {fileID: 2100000, guid: f900295186b2cbe48aec6ed07b2f5489, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ClockColor
+    second: {fileID: 2100000, guid: 4cd96251a70839349b46adbbe8449174, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ClockNumbers
+    second: {fileID: 2100000, guid: 93852a312e5059f459bc77d2da5d1c7d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CoffeeLabel
+    second: {fileID: 2100000, guid: 4bc2e0dc854b15141aa2197ac0692138, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DirtyPlate
+    second: {fileID: 2100000, guid: 84a4da24a8e8d414388eaf3056fc77d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Glass
+    second: {fileID: 2100000, guid: c87ecc71321d1554b808f0ecda2b8eed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Grey
+    second: {fileID: 2100000, guid: 97d3eadb95c3afd45ad2a47d330c0023, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material
+    second: {fileID: 2100000, guid: f275855833fd71349aef22609618da86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Material.001
     second: {fileID: 2100000, guid: ba3f46ba1a7f33740b54b5b3d0d7f003, type: 2}
   - first:
@@ -14,12 +59,102 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Material.004
     second: {fileID: 2100000, guid: 5b8327f60a56b1448b69c23012d633a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MedsJar
+    second: {fileID: 2100000, guid: d3350285c34fb744fa01c81eb0143133, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal
+    second: {fileID: 2100000, guid: 3d7c9857372690642b3625b17a1ab1af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal.001
+    second: {fileID: 2100000, guid: 9da4198e375c21b40a8cca451e88339f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ModernClockColor
+    second: {fileID: 2100000, guid: c781be419aa265540b6c63482be02a9d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mug
+    second: {fileID: 2100000, guid: 185a4b4d23b40e04c8401883a9c2847c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PhoneColor
+    second: {fileID: 2100000, guid: f441589677efb9d45bb0ac11031f0941, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PhoneColor2
+    second: {fileID: 2100000, guid: aecd8e277eede5846aca16cee6ece610, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PhoneColor3
+    second: {fileID: 2100000, guid: 234b7db7420e6fb41b6c345d33af93ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plastic
+    second: {fileID: 2100000, guid: ac7886543aa8ce24bb6e0050fc5903ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plate
+    second: {fileID: 2100000, guid: aed47ce4531cd29488c1e10f12cf3b3e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Screen
+    second: {fileID: 2100000, guid: b5b4a79441f8aff42b3b35611ac194ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ScreenColor
+    second: {fileID: 2100000, guid: 574d0387c753e9a42b5c091317fa8fdc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ScreenImage
+    second: {fileID: 2100000, guid: 771012487e89ff84baf2fecb30ce46e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Toast
+    second: {fileID: 2100000, guid: 189d90fa0801aef4188c819d509b885e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Toast2
+    second: {fileID: 2100000, guid: 7d7c03bd1982d4f45a2836d28a26edf3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ToothBrush
+    second: {fileID: 2100000, guid: 03880496868603448a9e7c8cbf10e74a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ToothPaste
+    second: {fileID: 2100000, guid: 409b70e714dba6a42a4501fbb8763194, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: White
+    second: {fileID: 2100000, guid: 70f54216645baff489d79b3b4e3b5594, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
     materialSearch: 1
     materialLocation: 1
-    searchTexturesGlobally: 0
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
