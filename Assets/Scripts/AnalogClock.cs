@@ -2,7 +2,8 @@ using UnityEngine;
 
 public class AnalogClock : MonoBehaviour
 {
-    public ClockManager clockManager;
+    public ClockManager clockManager; 
+    public AlarmClock alarmClock;
     public Transform hourHand;
     public Transform minuteHand;
     public int checkpointInterval = 30;
@@ -13,7 +14,6 @@ public class AnalogClock : MonoBehaviour
     private Quaternion hourBaseRotation;
     private Quaternion minuteBaseRotation;
     private int previousMinuteOfDay = -1;
-    private bool triggerClock = true;
     private const string idleStateName = "Idle";
    
     private void Start()        
@@ -46,10 +46,18 @@ public class AnalogClock : MonoBehaviour
     }
     
     private void UpdateCheckpoints()
-    {
-        if (checkpointInterval <= 0) return;
+    {   if (alarmClock.IsRinging)
+        {
+            StartAlarmAnimation();
+        }
+        else
+        {
+            StopAlarmAnimation();
+        }
+        /*if (checkpointInterval <= 0) return;
 
-        int currentMinuteOfDay = clockManager.CurrentHour * 60 + clockManager.CurrentMinute;
+        int currentMinuteOfDay = clockManager.CurrentHour * 60 + 
+                                 clockManager.CurrentMinute;
 
         if (previousMinuteOfDay == -1)
         {
@@ -62,13 +70,13 @@ public class AnalogClock : MonoBehaviour
             previousMinuteOfDay = currentMinuteOfDay;
             if (currentMinuteOfDay % checkpointInterval == 0)
             {
-                StopAlarmAnimation();
+                StartAlarmAnimation();
             }
             else
             {
-                StartAlarmAnimation();
+                StopAlarmAnimation();
             }
-        }
+        }*/ 
     }
     
     private void StartAlarmAnimation()
