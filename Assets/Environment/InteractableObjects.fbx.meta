@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: BathroomSet
+    second: {fileID: 2100000, guid: c7ad8e13777fd1140823ed2b521328a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Black
     second: {fileID: 2100000, guid: f900295186b2cbe48aec6ed07b2f5489, type: 2}
   - first:
@@ -77,6 +82,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Metal.002
+    second: {fileID: 2100000, guid: 529a2714743095e469a3322835ed8115, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: ModernClockColor
     second: {fileID: 2100000, guid: c781be419aa265540b6c63482be02a9d, type: 2}
   - first:
@@ -124,6 +134,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: ScreenImage
     second: {fileID: 2100000, guid: 771012487e89ff84baf2fecb30ce46e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Soap
+    second: {fileID: 2100000, guid: d50e77a14d45f584d883e974c783ea7e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

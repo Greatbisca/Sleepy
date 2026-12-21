@@ -1,0 +1,28 @@
+fileFormatVersion: 2
+guid: 523ec0bef72392f4c9c2ea956b89d590
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 9801397f829a1ed42984340315cbf362, type: 3}
+  iesMetaData:
+    FileFormatVersion: LM-63-2002
+    IESPhotometricType: Type C
+    IESMaximumIntensity: 18625.322
+    IESMaximumIntensityUnit: Candelas
+    Manufacturer: Holophane
+    LuminaireCatalogNumber: MGLEDM P8 40K XXXXX WG
+    LuminaireDescription: Mongoose Medium, P8 Performance Package, 4000K, Wide Roadway
+      with Refractor
+    LampCatalogNumber: 
+    LampDescription: 
+    PrefabLightType: 0
+    SpotAngle: 120
+    iesSize: 128
+    ApplyLightAttenuation: 1
+    UseIESMaximumIntensity: 1
+    CookieCompression: 2
+    LightAimAxisRotation: -90
