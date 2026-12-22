@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 public class MainMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -69,5 +70,15 @@ public class MainMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     {
         targetScale = originalScale;
         targetOpacity = normalOpacity;
+    }
+
+    public void StartGame()
+    {
+        SceneManager.LoadScene("Main Scene");
+    }
+
+    public void QuitGame()
+    {
+        Application.Quit();
     }
 }
