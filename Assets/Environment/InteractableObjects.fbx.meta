@@ -162,6 +162,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: TvRemote
+    second: {fileID: 2100000, guid: 5963e4f0461833d46af59c03d6bff8d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: White
     second: {fileID: 2100000, guid: 70f54216645baff489d79b3b4e3b5594, type: 2}
   materials:
