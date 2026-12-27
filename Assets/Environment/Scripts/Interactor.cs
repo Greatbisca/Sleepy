@@ -12,6 +12,10 @@ public interface IInteractable
 public interface IHoldInteractable : IInteractable
 {
     float HoldSeconds { get; }
+
+    // Called every frame while the player is looking at it:
+    // progress from 0 to 1, and whether E is held down right now.
+    void HoldProgress(float progress, bool pressing);
 }
 
 // Put this on PlayerCapsule and assign the Prompt object.
@@ -44,8 +48,12 @@ public class Interactor : MonoBehaviour
         FindTarget();
         SetPrompt(current != null);
 
-        // Looked away, or at something else: start over.
-        if (current != previous) held = 0f;
+        if (current != previous)
+        {
+            // Looked away mid-hold: let the old target reset itself.
+            if (previous is IHoldInteractable oldHold) oldHold.HoldProgress(0f, false);
+            held = 0f;
+        }
 
         if (current == null || Keyboard.current == null)
         {
@@ -58,7 +66,9 @@ public class Interactor : MonoBehaviour
 
         if (current is IHoldInteractable hold)
         {
-            if (key.isPressed)
+            bool pressing = key.isPressed;
+
+            if (pressing)
             {
                 held += Time.deltaTime;
                 if (Sleepiness.Instance != null) Sleepiness.Instance.Activity();   // doing a task counts as being active
@@ -67,6 +77,7 @@ public class Interactor : MonoBehaviour
                 {
                     held = 0f;
                     SetBar(0f);
+                    hold.HoldProgress(0f, false);
                     current.Interact();
                     return;
                 }
@@ -77,7 +88,9 @@ public class Interactor : MonoBehaviour
                 held = Mathf.Max(0f, held - Time.deltaTime * 2f);
             }
 
-            SetBar(held / hold.HoldSeconds);
+            float progress = held / hold.HoldSeconds;
+            hold.HoldProgress(progress, pressing);
+            SetBar(progress);
         }
         else
         {
