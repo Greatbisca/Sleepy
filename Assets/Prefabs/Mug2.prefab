@@ -13,7 +13,11 @@ GameObject:
   - component: {fileID: 3515562678666597247}
   - component: {fileID: 6255683723431567276}
   m_Layer: 0
+<<<<<<<< HEAD:Assets/Prefabs/MugOld.prefab
   m_Name: MugOld
+========
+  m_Name: Mug2
+>>>>>>>> origin/Marco2:Assets/Prefabs/Mug2.prefab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
