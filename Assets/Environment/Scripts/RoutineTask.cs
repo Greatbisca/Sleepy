@@ -23,6 +23,9 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     // Other scripts can react when the task is finished (e.g. the breakfast scene).
     public event System.Action Completed;
 
+    // Fired every frame the player looks at the task: hold progress 0-1, and whether E is down.
+    public event System.Action<float, bool> HoldChanged;
+
     public bool IsLocked
     {
         get
@@ -34,6 +37,8 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     }
 
     public bool CanInteract => !IsDone && !IsLocked;
+
+    public void HoldProgress(float progress, bool pressing) => HoldChanged?.Invoke(progress, pressing);
 
     public float HoldSeconds
     {

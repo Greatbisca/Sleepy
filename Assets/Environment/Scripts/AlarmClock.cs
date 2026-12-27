@@ -19,6 +19,9 @@ public class AlarmClock : MonoBehaviour, IInteractable
     // The "E" prompt only shows while this alarm is ringing.
     public bool CanInteract => IsRinging;
 
+    // Other scripts can react when the player turns this alarm off (e.g. the swap to the office).
+    public event System.Action TurnedOff;
+
     AudioSource source;
 
     void Awake()
@@ -58,5 +61,7 @@ public class AlarmClock : MonoBehaviour, IInteractable
 
         if (Sleepiness.Instance != null)
             Sleepiness.Instance.SetTo(sleepinessAfterTurnOff);
+
+        TurnedOff?.Invoke();
     }
 }

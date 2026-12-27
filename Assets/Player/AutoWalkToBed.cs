@@ -1,11 +1,13 @@
 using System.Collections;
+using StarterAssets;
 using UnityEngine;
 using UnityEngine.AI;
 
 // Put this on PlayerCapsule.
-// When sleepiness is maxed out, the body slowly walks itself back to the bed
-// (the player can still look around, but can't steer). At the bed the eyes close
-// and the wake-up intro plays again.
+// When sleepiness is maxed out and the player stands still, the body slowly walks
+// itself back to the bed. Pressing any movement key stops it at any moment, and
+// moving around brings sleepiness back down. If the body does reach the bed, the
+// eyes close and the wake-up intro plays again.
 // Needs a baked NavMesh on the house so the body can find its way through the doors.
 [RequireComponent(typeof(CharacterController))]
 public class AutoWalkToBed : MonoBehaviour
@@ -13,7 +15,11 @@ public class AutoWalkToBed : MonoBehaviour
     [Tooltip("Where the body ends up. Leave empty to use where the player started.")]
     [SerializeField] Transform bedSpot;
 
+    [Tooltip("The space the bed is in. Its lights come back on if the body is put back in bed from another space.")]
+    [SerializeField] GameSpace homeSpace;
+
     [Header("Walking")]
+    [SerializeField] float pullDelay = 3f;          // seconds of no input before the pull (re)starts
     [SerializeField] float walkSpeed = 0.7f;        // metres per second, slow on purpose
     [SerializeField] float easeInTime = 4f;         // seconds to reach full speed
     [SerializeField] float cornerDistance = 0.3f;
@@ -21,10 +27,11 @@ public class AutoWalkToBed : MonoBehaviour
 
     [Header("Arriving")]
     [SerializeField] float closeEyesTime = 1.5f;
+    [SerializeField] float reopenTime = 0.6f;
 
     CharacterController body;
+    StarterAssetsInputs inputs;
     Sleepiness sleepiness;
-    SleepEffects effects;
     EyeBlink eyes;
     WakeUpSequence wakeUp;
 
@@ -34,14 +41,16 @@ public class AutoWalkToBed : MonoBehaviour
     int next;
     float walked;
     float stuck;
+    float noInputTime;
     bool walking;
     bool arriving;
+    Coroutine arriveRoutine;
 
     void Awake()
     {
         body = GetComponent<CharacterController>();
+        inputs = GetComponent<StarterAssetsInputs>();
         sleepiness = GetComponent<Sleepiness>();
-        effects = GetComponent<SleepEffects>();
         eyes = GetComponent<EyeBlink>();
         wakeUp = GetComponent<WakeUpSequence>();
 
@@ -51,11 +60,22 @@ public class AutoWalkToBed : MonoBehaviour
 
     void Update()
     {
+        bool playerMoving = inputs.move.sqrMagnitude > 0.01f;
+        noInputTime = playerMoving ? 0f : noInputTime + Time.deltaTime;
+
+        // The player took over: stop right away, even while the eyes are closing.
+        if (playerMoving && (walking || arriving))
+        {
+            StopPull();
+            return;
+        }
+
         if (arriving) return;
 
         if (!walking)
         {
-            if (sleepiness.IsMaxed && !sleepiness.Paused) StartWalking();
+            if (sleepiness.IsMaxed && !sleepiness.Paused && noInputTime >= pullDelay)
+                StartWalking();
             return;
         }
 
@@ -69,7 +89,19 @@ public class AutoWalkToBed : MonoBehaviour
         stuck = 0f;
         next = 1;
         corners = FindPath();
-        effects.MovementLocked = true;   // keys do nothing, but the player can still look around
+    }
+
+    void StopPull()
+    {
+        if (arriving)
+        {
+            if (arriveRoutine != null) StopCoroutine(arriveRoutine);
+            arriveRoutine = null;
+            StartCoroutine(ReopenEyes());
+        }
+
+        walking = false;
+        arriving = false;
     }
 
     Vector3[] FindPath()
@@ -100,20 +132,23 @@ public class AutoWalkToBed : MonoBehaviour
         if (toTarget.magnitude < cornerDistance)
         {
             next++;
-            if (next >= corners.Length) StartCoroutine(Arrive());
+            if (next >= corners.Length) arriveRoutine = StartCoroutine(Arrive());
             return;
         }
 
-        body.Move(toTarget.normalized * speed * Time.deltaTime);
+        Vector3 before = transform.position;
+        float expected = speed * Time.deltaTime;
+        body.Move(toTarget.normalized * expected);
+        float moved = Vector3.Distance(before, transform.position);
 
         // Blocked by something (e.g. a doorway that's too narrow)? Don't get stuck forever.
-        if (walked > easeInTime && body.velocity.sqrMagnitude < 0.0025f) stuck += Time.deltaTime;
+        if (walked > easeInTime && moved < expected * 0.2f) stuck += Time.deltaTime;
         else stuck = 0f;
 
         if (stuck > stuckTimeout)
         {
             Debug.LogWarning("AutoWalkToBed: the body got stuck on the way, cutting to the bed.");
-            StartCoroutine(Arrive());
+            arriveRoutine = StartCoroutine(Arrive());
         }
     }
 
@@ -127,9 +162,11 @@ public class AutoWalkToBed : MonoBehaviour
         transform.SetPositionAndRotation(bedPosition, bedRotation);
         body.enabled = true;
 
-        effects.MovementLocked = false;
+        if (homeSpace != null) homeSpace.EnterNow();
+
         walking = false;
         arriving = false;
+        arriveRoutine = null;
 
         if (wakeUp != null)
         {
@@ -141,5 +178,11 @@ public class AutoWalkToBed : MonoBehaviour
             yield return eyes.FadeTo(0f, closeEyesTime);
             eyes.Release();
         }
+    }
+
+    IEnumerator ReopenEyes()
+    {
+        yield return eyes.FadeTo(0f, reopenTime);
+        eyes.Release();
     }
 }

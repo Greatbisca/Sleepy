@@ -862,7 +862,7 @@ MonoBehaviour:
     - line: '|   webEnableSubmoduleStrippingCompatibility: 0'
     - line: '|   scriptingDefineSymbols:'
     - line: '|     Standalone: UMX_BURST_PACKAGE'
-    - line: '|     WebGL: UMX_BURST_PACKAGE'
+    - line: '|     WebGL: UMX_BURST_PACKAGE;SENTIS_ANALYTICS_ENABLED'
     - line: '|   additionalCompilerArguments: {}'
     - line: '|   platformArchitecture: {}'
     - line: '|   scriptingBackend:'
