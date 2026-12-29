@@ -23,6 +23,8 @@ public class WakeUpSequence : MonoBehaviour
     [Header("Message")]
     [Tooltip("Text shown on the black screen before the eyes open (also when waking up again after the pull to bed).")]
     [SerializeField] IntroMessage introMessage;
+    [Tooltip("Big title shown as you wake up (the name comes from the space you start in).")]
+    [SerializeField] AreaTitle areaTitle;
 
     [Header("Sound")]
     [SerializeField] AudioClip getUpSound;       // sheets rustling, a sigh... played as the player gets up
@@ -104,6 +106,10 @@ public class WakeUpSequence : MonoBehaviour
         if (effects != null) effects.ExtraBlur = 1f;   // everything is a blur when the eyes first open
         if (introMessage != null) yield return introMessage.Show();
         yield return new WaitForSeconds(eyesClosedTime);
+
+        // The area title pops up as you wake.
+        if (areaTitle != null && GameSpace.Current != null && !string.IsNullOrEmpty(GameSpace.Current.AreaName))
+            areaTitle.Show(GameSpace.Current.AreaName);
 
         // Eyes open slowly, with one heavy blink on the way.
         yield return eyes.FadeTo(0.6f, eyesOpenTime * 0.35f);
