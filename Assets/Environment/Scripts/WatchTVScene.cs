@@ -12,6 +12,8 @@ public class WatchTvScene : MonoBehaviour
     [Tooltip("Empty object at the seat: eye height, blue arrow looking at the TV.")]
     [SerializeField] Transform seatPose;
     [SerializeField] VideoPlayer video;
+    [Tooltip("Optional: the video that loops on the TV the rest of the time. Its sound is muted while the news plays.")]
+    [SerializeField] VideoPlayer loopVideo;
     [Tooltip("The Quad in front of the TV screen that shows the video. It is hidden when nothing is playing.")]
     [SerializeField] Renderer screen;
     [Tooltip("Optional: a light in front of the TV that glows while the video plays. Untick it in the Inspector so it starts off.")]
@@ -101,6 +103,7 @@ public class WatchTvScene : MonoBehaviour
             ended = false;
             if (screen != null) screen.enabled = true;
             if (tvGlow != null) tvGlow.enabled = true;
+            SetLoopSound(false);   // the loop's sound is muted while the news plays
             video.Play();
 
             float limit = watchSeconds > 0f ? watchSeconds : float.MaxValue;
@@ -121,6 +124,7 @@ public class WatchTvScene : MonoBehaviour
 
         if (screen != null) screen.enabled = false;
         if (tvGlow != null) tvGlow.enabled = false;
+        SetLoopSound(true);
 
         // Stand back up.
         Transform body = controller.transform;
@@ -136,6 +140,14 @@ public class WatchTvScene : MonoBehaviour
         if (sleepiness != null) sleepiness.Paused = false;
 
         running = false;
+    }
+
+    void SetLoopSound(bool on)
+    {
+        if (loopVideo == null) return;
+
+        AudioSource a = loopVideo.GetTargetAudioSource(0);
+        if (a != null) a.mute = !on;
     }
 
     // The TV's glow flickers a little, like real screen light.
