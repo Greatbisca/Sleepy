@@ -112,10 +112,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DigitalClock
   clockManager: {fileID: 0}
+  alarmClock: {fileID: 850792906712507726}
   timeText: {fileID: 390718971701163113}
   alarmOverlay: {fileID: 0}
-  checkpointInterval: 30
-  animationDuration: 10
   checkpointText: {fileID: 0}
 --- !u!82 &8755614224123677998
 AudioSource:

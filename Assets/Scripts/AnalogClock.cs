@@ -6,14 +6,14 @@ public class AnalogClock : MonoBehaviour
     public AlarmClock alarmClock;
     public Transform hourHand;
     public Transform minuteHand;
-    public int checkpointInterval = 30;
-    public float animationDuration = 10f;
+ //   public int checkpointInterval = 30;
+ //   public float animationDuration = 10f;
     public Animator alarmAnimator;
     public float animationSpeed = 1f;
     
     private Quaternion hourBaseRotation;
     private Quaternion minuteBaseRotation;
-    private int previousMinuteOfDay = -1;
+    // int previousMinuteOfDay = -1;
     private const string idleStateName = "Idle";
    
     private void Start()        

@@ -113,7 +113,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DigitalClock
   clockManager: {fileID: 0}
-  alarmClock: {fileID: 0}
+  alarmClock: {fileID: 2174407268919347359}
   timeText: {fileID: 6086817932651737126}
   alarmOverlay: {fileID: 5409830587611350924}
   checkpointText: {fileID: 1046595272978454789}
