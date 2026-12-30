@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using StarterAssets;
 using UnityEngine;
 
@@ -23,10 +24,17 @@ public class WakeUpSequence : MonoBehaviour
     [Header("Message")]
     [Tooltip("Text shown on the black screen before the eyes open (also when waking up again after the pull to bed).")]
     [SerializeField] IntroMessage introMessage;
+    [Tooltip("Big title shown as you wake up (the name comes from the space you start in).")]
+    [SerializeField] AreaTitle areaTitle;
 
     [Header("Sound")]
     [SerializeField] AudioClip getUpSound;       // sheets rustling, a sigh... played as the player gets up
     [SerializeField, Range(0f, 1f)] float getUpVolume = 0.8f;
+
+    // The controller remembers how far up or down the player was looking and snaps the camera back to it
+    // on the first mouse move. After waking up it must start level, so we reset that memory.
+    static readonly FieldInfo pitchField =
+        typeof(FirstPersonController).GetField("_cinemachineTargetPitch", BindingFlags.Instance | BindingFlags.NonPublic);
 
     FirstPersonController controller;
     StarterAssetsInputs inputs;
@@ -105,6 +113,10 @@ public class WakeUpSequence : MonoBehaviour
         if (introMessage != null) yield return introMessage.Show();
         yield return new WaitForSeconds(eyesClosedTime);
 
+        // The area title pops up as you wake.
+        if (areaTitle != null && GameSpace.Current != null && !string.IsNullOrEmpty(GameSpace.Current.AreaName))
+            areaTitle.Show(GameSpace.Current.AreaName);
+
         // Eyes open slowly, with one heavy blink on the way.
         yield return eyes.FadeTo(0.6f, eyesOpenTime * 0.35f);
         yield return eyes.FadeTo(0.92f, eyesOpenTime * 0.15f);
@@ -137,10 +149,17 @@ public class WakeUpSequence : MonoBehaviour
         // Hand everything back to the normal controls.
         head.localPosition = standLocalPos;
         head.localRotation = Quaternion.identity;
+        ResetLookPitch();
         controller.enabled = true;
         if (sleepCamera != null) sleepCamera.enabled = true;
         if (sleepiness != null) sleepiness.Paused = false;
         if (TaskList.Instance != null) TaskList.Instance.Show();
+    }
+
+    void ResetLookPitch()
+    {
+        if (pitchField != null) pitchField.SetValue(controller, 0f);
+        else Debug.LogWarning("WakeUpSequence: couldn't reset the look angle (the controller has no _cinemachineTargetPitch).");
     }
 
     // Max blur when the eyes first open, easing down a little while still lying in bed.

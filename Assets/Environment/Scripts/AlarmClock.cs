@@ -41,6 +41,27 @@ public class AlarmClock : MonoBehaviour, IInteractable
         if (IsRinging) TimeRinging += Time.deltaTime;
     }
 
+    // Switched off while ringing (the nightmare takes over): stop cleanly,
+    // so nothing stays "ringing" and the sleepiness doesn't keep doubling.
+    void OnDisable()
+    {
+        if (!IsRinging) return;
+
+        IsRinging = false;
+        ringingCount--;
+        if (source != null) source.Stop();
+    }
+
+    // Stops ringing without any of the "player turned it off" effects (used when a new day starts).
+    public void ResetAlarm()
+    {
+        if (!IsRinging) return;
+
+        IsRinging = false;
+        ringingCount--;
+        if (source != null) source.Stop();
+    }
+
     public void StartRinging()
     {
         if (IsRinging) return;

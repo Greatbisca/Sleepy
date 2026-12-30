@@ -16,6 +16,12 @@ public class TaskList : MonoBehaviour
     [SerializeField] float fadeInTime = 1.5f;
     [SerializeField] float doneStaysFor = 2.5f;   // seconds a finished task stays crossed out
 
+    [Header("Reset")]
+    [Tooltip("All tasks start over when the player falls asleep and the nightmare begins.")]
+    [SerializeField] bool resetWhenNightmareStarts = true;
+    [Tooltip("All tasks start over again when the nightmare ends and the player wakes up normally.")]
+    [SerializeField] bool resetWhenNightmareEnds = true;
+
     class Entry
     {
         public RoutineTask task;
@@ -23,6 +29,7 @@ public class TaskList : MonoBehaviour
     }
 
     readonly List<Entry> entries = new List<Entry>();
+    readonly List<RoutineTask> allTasks = new List<RoutineTask>();   // every task, even finished ones that left the list
     TextMeshProUGUI text;
     CanvasGroup group;
     int pending;
@@ -44,6 +51,39 @@ public class TaskList : MonoBehaviour
     {
         // No wake-up intro in the scene? Then just show the list straight away.
         if (FindFirstObjectByType<WakeUpSequence>() == null) Show();
+
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged += OnPhaseChanged;
+    }
+
+    void OnDestroy()
+    {
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged -= OnPhaseChanged;
+    }
+
+    void OnPhaseChanged(GameFlow.Phase phase)
+    {
+        if (phase == GameFlow.Phase.Nightmare && resetWhenNightmareStarts) ResetAll();
+        if (phase == GameFlow.Phase.Normal && resetWhenNightmareEnds) ResetAll();
+    }
+
+    // Every task becomes new again. The list is hidden until the wake-up intro shows it again.
+    public void ResetAll()
+    {
+        StopAllCoroutines();
+
+        entries.Clear();
+        pending = 0;
+        lastLocked = -1;
+
+        foreach (RoutineTask t in allTasks)
+        {
+            t.ResetTask();
+            entries.Add(new Entry { task = t });
+            pending++;
+        }
+
+        group.alpha = 0f;
+        Refresh();
     }
 
     void Update()
@@ -74,6 +114,7 @@ public class TaskList : MonoBehaviour
 
     public void Register(RoutineTask task)
     {
+        if (!allTasks.Contains(task)) allTasks.Add(task);
         entries.Add(new Entry { task = task });
         pending++;
         Refresh();

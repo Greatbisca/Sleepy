@@ -3,16 +3,19 @@ using StarterAssets;
 using UnityEngine;
 
 // Put this on the breakfast chair, next to a RoutineTask (e.g. "Eat Breakfast").
-// When that task is done the player sits down and eats. Then the flying clock starts
-// ringing and takes off. Once it has passed over the player's head, the camera
-// follows it along its path. When it starts circling, the player stands up facing
-// the way it went and gets control back.
+// When that task is done the player sits down and eats.
+//
+// NORMAL MORNING: just breakfast. After eating, the player stands up and gets control back.
+//
+// NIGHTMARE: after eating, the flying clock starts ringing and takes off. Once it has passed
+// over the player's head, the camera follows it along its path. When it starts circling, the
+// player stands up facing the way it went and gets control back.
 [RequireComponent(typeof(RoutineTask))]
 public class BreakfastScene : MonoBehaviour
 {
     [Tooltip("Empty object at the seat: eye height, blue arrow looking at the table.")]
     [SerializeField] Transform seatPose;
-    [Tooltip("The alarm that starts ringing (and flying) after breakfast. Keep it out of the AlarmSequence list.")]
+    [Tooltip("The alarm that starts ringing (and flying) after breakfast, in the nightmare only. Keep it out of the AlarmSequence list.")]
     [SerializeField] AlarmClock flyingClock;
 
     [Header("Timing (seconds)")]
@@ -62,11 +65,20 @@ public class BreakfastScene : MonoBehaviour
         }
 
         task.Completed += OnTaskCompleted;
+
+        // When the nightmare ends, the flying clock is gone (switching it off also stops its ringing).
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged += OnPhaseChanged;
     }
 
     void OnDestroy()
     {
         if (task != null) task.Completed -= OnTaskCompleted;
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged -= OnPhaseChanged;
+    }
+
+    void OnPhaseChanged(GameFlow.Phase phase)
+    {
+        if (phase == GameFlow.Phase.Normal && flyingClock != null) flyingClock.gameObject.SetActive(false);
     }
 
     void OnTaskCompleted()
@@ -77,6 +89,9 @@ public class BreakfastScene : MonoBehaviour
     IEnumerator Run()
     {
         running = true;
+
+        // The flying clock only exists in the nightmare.
+        bool useClock = flyingClock != null && GameFlow.Instance != null && GameFlow.Instance.IsNightmare;
 
         // No walking or looking while seated.
         controller.enabled = false;
@@ -95,7 +110,7 @@ public class BreakfastScene : MonoBehaviour
             audioSource.PlayOneShot(eatingSound, eatingVolume);
         }
 
-        if (flyingClock != null) StartCoroutine(SpawnClock());
+        if (useClock) StartCoroutine(SpawnClock());
 
         // Eating: stay in the seat with a slow, gentle movement.
         for (float t = 0f; t < eatTime; t += Time.deltaTime)
@@ -104,7 +119,7 @@ public class BreakfastScene : MonoBehaviour
             yield return null;
         }
 
-        if (flyingClock != null)
+        if (useClock)
         {
             flyingClock.StartRinging();
             yield return WaitForClockToPass();

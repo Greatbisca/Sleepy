@@ -45,6 +45,16 @@ public class IntroMessage : MonoBehaviour
         yield return Fade(1f, 0f, fadeOutTime);
     }
 
+    // Fades the message in and leaves it on screen (for the last message of the game).
+    public IEnumerator ShowAndHold(string text)
+    {
+        label.text = text;
+        group.alpha = 0f;
+
+        yield return new WaitForSeconds(pauseBefore);
+        yield return Fade(0f, 1f, fadeInTime);
+    }
+
     IEnumerator Fade(float from, float to, float seconds)
     {
         for (float t = 0f; t < seconds; t += Time.deltaTime)

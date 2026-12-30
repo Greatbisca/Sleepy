@@ -16,6 +16,9 @@ public class GameSpace : MonoBehaviour
     [Tooltip("Empty object on the floor where the player appears when they jump here. Its blue arrow is the way they face.")]
     [SerializeField] Transform spawnPoint;
 
+    [Tooltip("Shown as a title when the player arrives here, e.g. OFFICE. Leave empty for no title.")]
+    [SerializeField] string areaName;
+
     [Header("Which lights belong to this space (use either, or both)")]
     [Tooltip("Every light under these objects belongs to this space.")]
     [SerializeField] Transform[] lightRoots;
@@ -28,6 +31,7 @@ public class GameSpace : MonoBehaviour
     readonly Dictionary<Light, float> original = new Dictionary<Light, float>();
 
     public Transform SpawnPoint => spawnPoint;
+    public string AreaName => areaName;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => Current = null;
@@ -77,6 +81,12 @@ public class GameSpace : MonoBehaviour
 
         lights.Add(l);
         original[l] = l.intensity;
+    }
+
+    void Start()
+    {
+        // The lights of spaces the player isn't in start off. It saves performance, especially on the web.
+        if (Current != null && Current != this) SetLightsInstant(false);
     }
 
     // Says the player is in this space now (doesn't touch the lights).

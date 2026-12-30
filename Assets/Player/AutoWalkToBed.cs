@@ -12,14 +12,13 @@ using UnityEngine.AI;
 [RequireComponent(typeof(CharacterController))]
 public class AutoWalkToBed : MonoBehaviour
 {
-    [Tooltip("Where the body ends up. Leave empty to use where the player started.")]
-    [SerializeField] Transform bedSpot;
-
     [Tooltip("The space the bed is in. Its lights come back on if the body is put back in bed from another space.")]
     [SerializeField] GameSpace homeSpace;
 
     [Header("Walking")]
     [SerializeField] float pullDelay = 3f;          // seconds of no input before the pull (re)starts
+    [Tooltip("The body only walks this long, then the eyes close and it is put in bed.")]
+    [SerializeField] float walkSecondsBeforeFade = 3f;
     [SerializeField] float walkSpeed = 0.7f;        // metres per second, slow on purpose
     [SerializeField] float easeInTime = 4f;         // seconds to reach full speed
     [SerializeField] float cornerDistance = 0.3f;
@@ -28,6 +27,9 @@ public class AutoWalkToBed : MonoBehaviour
     [Header("Arriving")]
     [SerializeField] float closeEyesTime = 1.5f;
     [SerializeField] float reopenTime = 0.6f;
+
+    // Other scripts (like the sofa) switch this on while they hold the player, so the body doesn't walk off.
+    public bool Suspended { get; set; }
 
     CharacterController body;
     StarterAssetsInputs inputs;
@@ -54,12 +56,19 @@ public class AutoWalkToBed : MonoBehaviour
         eyes = GetComponent<EyeBlink>();
         wakeUp = GetComponent<WakeUpSequence>();
 
-        bedPosition = bedSpot != null ? bedSpot.position : transform.position;
-        bedRotation = bedSpot != null ? bedSpot.rotation : transform.rotation;
+        // Every time the player goes back to bed they end up exactly where the game started.
+        bedPosition = transform.position;
+        bedRotation = transform.rotation;
     }
 
     void Update()
     {
+        if (Suspended)
+        {
+            noInputTime = 0f;
+            return;
+        }
+
         bool playerMoving = inputs.move.sqrMagnitude > 0.01f;
         noInputTime = playerMoving ? 0f : noInputTime + Time.deltaTime;
 
@@ -70,7 +79,12 @@ public class AutoWalkToBed : MonoBehaviour
             return;
         }
 
-        if (arriving) return;
+        if (arriving)
+        {
+            // Keep drifting forward while the eyes close.
+            if (walking && corners != null && next < corners.Length) Walk();
+            return;
+        }
 
         if (!walking)
         {
@@ -126,15 +140,21 @@ public class AutoWalkToBed : MonoBehaviour
         walked += Time.deltaTime;
         float speed = walkSpeed * Mathf.Clamp01(walked / easeInTime);
 
+        // A few steps, then the eyes close and the body is put in bed.
+        if (!arriving && walked >= walkSecondsBeforeFade) arriveRoutine = StartCoroutine(Arrive());
+
         Vector3 toTarget = corners[next] - transform.position;
         toTarget.y = 0f;
 
         if (toTarget.magnitude < cornerDistance)
         {
             next++;
-            if (next >= corners.Length) arriveRoutine = StartCoroutine(Arrive());
+            if (next >= corners.Length && !arriving) arriveRoutine = StartCoroutine(Arrive());
             return;
         }
+
+        // Closed doors on the way open by themselves.
+        Door.OpenAllNear(transform.position, 1.8f);
 
         Vector3 before = transform.position;
         float expected = speed * Time.deltaTime;
@@ -145,7 +165,7 @@ public class AutoWalkToBed : MonoBehaviour
         if (walked > easeInTime && moved < expected * 0.2f) stuck += Time.deltaTime;
         else stuck = 0f;
 
-        if (stuck > stuckTimeout)
+        if (stuck > stuckTimeout && !arriving)
         {
             Debug.LogWarning("AutoWalkToBed: the body got stuck on the way, cutting to the bed.");
             arriveRoutine = StartCoroutine(Arrive());
@@ -164,6 +184,9 @@ public class AutoWalkToBed : MonoBehaviour
 
         if (homeSpace != null) homeSpace.EnterNow();
 
+        // The first time the body falls asleep, the nightmare starts.
+        if (GameFlow.Instance != null) GameFlow.Instance.FellAsleep();
+
         walking = false;
         arriving = false;
         arriveRoutine = null;
@@ -178,6 +201,16 @@ public class AutoWalkToBed : MonoBehaviour
             yield return eyes.FadeTo(0f, closeEyesTime);
             eyes.Release();
         }
+    }
+
+    // Moves the body straight to the bed and turns the house lights on (used after the nightmare).
+    public void PutInBed()
+    {
+        body.enabled = false;
+        transform.SetPositionAndRotation(bedPosition, bedRotation);
+        body.enabled = true;
+
+        if (homeSpace != null) homeSpace.EnterNow();
     }
 
     IEnumerator ReopenEyes()
