@@ -18,7 +18,8 @@ public class AlarmSequence : MonoBehaviour
 
     void Awake()
     {
-        Instance = this;
+        // A second sequence (the nightmare alarms) must not replace the main one.
+        if (Instance == null || !Instance.isActiveAndEnabled) Instance = this;
     }
 
     void Start()

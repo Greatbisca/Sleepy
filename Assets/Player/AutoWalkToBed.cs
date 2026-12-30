@@ -164,6 +164,9 @@ public class AutoWalkToBed : MonoBehaviour
 
         if (homeSpace != null) homeSpace.EnterNow();
 
+        // The first time the body falls asleep, the nightmare starts.
+        if (GameFlow.Instance != null) GameFlow.Instance.FellAsleep();
+
         walking = false;
         arriving = false;
         arriveRoutine = null;
@@ -178,6 +181,16 @@ public class AutoWalkToBed : MonoBehaviour
             yield return eyes.FadeTo(0f, closeEyesTime);
             eyes.Release();
         }
+    }
+
+    // Moves the body straight to the bed and turns the house lights on (used after the nightmare).
+    public void PutInBed()
+    {
+        body.enabled = false;
+        transform.SetPositionAndRotation(bedPosition, bedRotation);
+        body.enabled = true;
+
+        if (homeSpace != null) homeSpace.EnterNow();
     }
 
     IEnumerator ReopenEyes()
