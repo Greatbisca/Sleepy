@@ -1,22 +1,30 @@
+
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
-public class MainMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class MainMenuButtons : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     public Transform buttonToGrow;
+    public Animator buttonAnimator;
+    public Animator blinkingAnimator;
+
     public float growScale = 1.15f;
-    public float animationSpeed = 8f;
+    public float animationSpeed = 1f;
     public float normalOpacity = 0.5f;
     public float hoverOpacity = 1f;
+
+    public string sceneToLoad = "Main Scene";
 
     private Vector3 originalScale;
     private Vector3 targetScale;
     private Image[] allImages;
     private float targetOpacity;
+    private bool isStarting = false;
 
-    void Start()
+    private void Start()
     {
         if (buttonToGrow != null)
         {
@@ -29,13 +37,15 @@ public class MainMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         foreach (Image img in allImages)
         {
+            if (img == null) continue;
+
             Color c = img.color;
             c.a = normalOpacity;
             img.color = c;
         }
     }
 
-    void Update()
+    private void Update()
     {
         if (buttonToGrow != null)
         {
@@ -62,19 +72,63 @@ public class MainMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (isStarting) return;
+
         targetScale = originalScale * growScale;
         targetOpacity = hoverOpacity;
+
+        StartHoverAnimation();
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (isStarting) return;
+
         targetScale = originalScale;
         targetOpacity = normalOpacity;
+
+        StopHoverAnimation();
+    }
+
+    private void StartHoverAnimation()
+    {
+        if (buttonAnimator == null) return;
+
+        buttonAnimator.speed = animationSpeed;
+        buttonAnimator.Play("Hover", 0, 0f);
+    }
+
+    private void StopHoverAnimation()
+    {
+        if (buttonAnimator == null) return;
+
+        buttonAnimator.Play("Idle", 0, 0f);
     }
 
     public void StartGame()
     {
-        SceneManager.LoadScene("Main Scene");
+        if (isStarting) return;
+
+        StartCoroutine(BlinkAndLoadScene());
+    }
+
+    private IEnumerator BlinkAndLoadScene()
+    {
+        isStarting = true;
+        
+        if (blinkingAnimator != null)
+        {
+            blinkingAnimator.Play("Blink", 0, 0f);
+            
+            yield return null;
+
+            float blinkDuration =
+                blinkingAnimator.GetCurrentAnimatorStateInfo(0).length;
+
+            yield return new WaitForSecondsRealtime(blinkDuration);
+        }
+
+        SceneManager.LoadScene(sceneToLoad);
     }
 
     public void QuitGame()

@@ -476,10 +476,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnalogClock
   clockManager: {fileID: 0}
+  alarmClock: {fileID: 4490073602434138915}
   hourHand: {fileID: 1831372389365981007}
   minuteHand: {fileID: 3160460690073033496}
-  checkpointInterval: 30
-  animationDuration: 10
   alarmAnimator: {fileID: 2012657105598188940}
   animationSpeed: 1
 --- !u!95 &2012657105598188940
