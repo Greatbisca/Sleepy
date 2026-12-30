@@ -23,6 +23,9 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     // Other scripts can react when the task is finished (e.g. the breakfast scene).
     public event System.Action Completed;
 
+    // Fired when the task is made new again (the nightmare starts or ends), so props can go back to how they were.
+    public event System.Action TaskReset;
+
     // Fired every frame the player looks at the task: hold progress 0-1, and whether E is down.
     public event System.Action<float, bool> HoldChanged;
 
@@ -52,6 +55,13 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     void Start()
     {
         if (TaskList.Instance != null) TaskList.Instance.Register(this);
+    }
+
+    // Makes the task new again: not done, available to do once more.
+    public void ResetTask()
+    {
+        IsDone = false;
+        TaskReset?.Invoke();
     }
 
     // Called by the Interactor when the hold bar is full.

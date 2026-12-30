@@ -24,6 +24,9 @@ public class Sleepiness : MonoBehaviour
     StarterAssetsInputs inputs;
     float idleTime;
 
+    // In the nightmare there is no sleepiness at all: no effects, no pull to bed.
+    static bool Nightmare => GameFlow.Instance != null && GameFlow.Instance.IsNightmare;
+
     public float Value => value;
     public bool IsMaxed => value >= 0.999f;
 
@@ -39,6 +42,13 @@ public class Sleepiness : MonoBehaviour
 
     void Update()
     {
+        if (Nightmare)
+        {
+            value = 0f;
+            idleTime = 0f;
+            return;
+        }
+
         if (freeze || Paused) return;
 
         // "Moving" means the player is pressing the movement keys, so the
@@ -65,7 +75,10 @@ public class Sleepiness : MonoBehaviour
     public void Activity() => idleTime = 0f;
 
     // Call these from tasks, the bed, etc.
-    public void Add(float amount) => value = Mathf.Clamp01(value + amount);
+    public void Add(float amount)
+    {
+        if (!Nightmare) value = Mathf.Clamp01(value + amount);
+    }
     public void Reduce(float amount) => value = Mathf.Clamp01(value - amount);
-    public void SetTo(float amount) => value = Mathf.Clamp01(amount);
+    public void SetTo(float amount) => value = Nightmare ? 0f : Mathf.Clamp01(amount);
 }

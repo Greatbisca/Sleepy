@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using StarterAssets;
 using UnityEngine;
 
@@ -29,6 +30,11 @@ public class WakeUpSequence : MonoBehaviour
     [Header("Sound")]
     [SerializeField] AudioClip getUpSound;       // sheets rustling, a sigh... played as the player gets up
     [SerializeField, Range(0f, 1f)] float getUpVolume = 0.8f;
+
+    // The controller remembers how far up or down the player was looking and snaps the camera back to it
+    // on the first mouse move. After waking up it must start level, so we reset that memory.
+    static readonly FieldInfo pitchField =
+        typeof(FirstPersonController).GetField("_cinemachineTargetPitch", BindingFlags.Instance | BindingFlags.NonPublic);
 
     FirstPersonController controller;
     StarterAssetsInputs inputs;
@@ -143,10 +149,17 @@ public class WakeUpSequence : MonoBehaviour
         // Hand everything back to the normal controls.
         head.localPosition = standLocalPos;
         head.localRotation = Quaternion.identity;
+        ResetLookPitch();
         controller.enabled = true;
         if (sleepCamera != null) sleepCamera.enabled = true;
         if (sleepiness != null) sleepiness.Paused = false;
         if (TaskList.Instance != null) TaskList.Instance.Show();
+    }
+
+    void ResetLookPitch()
+    {
+        if (pitchField != null) pitchField.SetValue(controller, 0f);
+        else Debug.LogWarning("WakeUpSequence: couldn't reset the look angle (the controller has no _cinemachineTargetPitch).");
     }
 
     // Max blur when the eyes first open, easing down a little while still lying in bed.

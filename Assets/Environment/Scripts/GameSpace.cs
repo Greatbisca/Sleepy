@@ -83,6 +83,12 @@ public class GameSpace : MonoBehaviour
         original[l] = l.intensity;
     }
 
+    void Start()
+    {
+        // The lights of spaces the player isn't in start off. It saves performance, especially on the web.
+        if (Current != null && Current != this) SetLightsInstant(false);
+    }
+
     // Says the player is in this space now (doesn't touch the lights).
     public void MakeCurrent()
     {

@@ -22,8 +22,13 @@ public class AlarmSequence : MonoBehaviour
         if (Instance == null || !Instance.isActiveAndEnabled) Instance = this;
     }
 
+    bool started;
+
     void Start()
     {
+        started = true;
+        AllOff = false;
+
         if (alarms == null || alarms.Length == 0)
         {
             Debug.LogWarning("AlarmSequence: no alarms assigned.");
@@ -32,6 +37,27 @@ public class AlarmSequence : MonoBehaviour
         }
 
         StartCoroutine(Run());
+    }
+
+    // A new day: everything stops, and the alarms start again from the first one.
+    public void Restart()
+    {
+        StopAllCoroutines();
+
+        if (alarms != null)
+            foreach (AlarmClock a in alarms)
+                if (a != null) a.ResetAlarm();
+
+        AllOff = false;
+        started = true;
+        StartCoroutine(Run());
+    }
+
+    // Switched off before it finished (the nightmare takes over, or the other way round):
+    // there is nothing left to wait for, so the tasks that need the alarms off don't stay locked.
+    void OnDisable()
+    {
+        if (started && !AllOff) AllOff = true;
     }
 
     IEnumerator Run()
