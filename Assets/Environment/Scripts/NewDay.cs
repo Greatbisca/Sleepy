@@ -17,6 +17,16 @@ public class NewDay : MonoBehaviour
     [SerializeField] ScreenFade screenFade;
     [SerializeField] IntroMessage introMessage;
     [SerializeField] string message = "Just another day.";
+    [Tooltip("Optional: a different message for each day. Element 0 is shown when leaving day 1, element 1 when leaving day 2, and so on. " +
+             "After the last one, the last one repeats. Leave empty to always use the message above.")]
+    [SerializeField] string[] messagesByDay;
+
+    [Header("Falling into the nightmare")]
+    [Tooltip("After this many normal mornings, leaving for work doesn't start another morning: he falls asleep and the nightmare begins. " +
+             "(2 = the player lives two normal mornings.) 0 = never, only the sofa starts the nightmare.")]
+    [SerializeField, Min(0)] int normalDaysBeforeNightmare = 2;
+    [Tooltip("Shown on the black screen on the way into the nightmare. Leave empty for none (the wake-up message of the nightmare still shows).")]
+    [SerializeField] string fallAsleepMessage = "";
     [SerializeField] float fadeToBlackTime = 2f;
 
     [Header("Sound (optional)")]
@@ -32,6 +42,8 @@ public class NewDay : MonoBehaviour
 
     void Start()
     {
+        Day = 1;   // a fresh game, also when coming back from the main menu
+
         controller = FindFirstObjectByType<FirstPersonController>();
 
         if (controller == null)
@@ -63,7 +75,31 @@ public class NewDay : MonoBehaviour
         if (sound != null) source.PlayOneShot(sound, volume);
 
         if (screenFade != null) yield return screenFade.FadeTo(1f, fadeToBlackTime);
-        if (introMessage != null && !string.IsNullOrEmpty(message)) yield return introMessage.Show(message);
+
+        // Enough normal mornings: this time he falls asleep and the nightmare begins.
+        bool toNightmare = normalDaysBeforeNightmare > 0 && Day >= normalDaysBeforeNightmare &&
+                           GameFlow.Instance != null && !GameFlow.Instance.IsNightmare;
+
+        string text = message;
+        if (messagesByDay != null && messagesByDay.Length > 0)
+        {
+            string perDay = messagesByDay[Mathf.Clamp(Day - 1, 0, messagesByDay.Length - 1)];
+            if (!string.IsNullOrEmpty(perDay)) text = perDay;
+        }
+        if (toNightmare) text = fallAsleepMessage;
+
+        if (introMessage != null && !string.IsNullOrEmpty(text)) yield return introMessage.Show(text);
+
+        if (toNightmare)
+        {
+            Door.CloseAll();
+            if (autoWalk != null) autoWalk.PutInBed();
+            GameFlow.Instance.FellAsleep();   // the nightmare starts: tasks reset, the nightmare things appear
+            if (wakeUp != null) wakeUp.Replay();
+            if (screenFade != null) yield return screenFade.FadeTo(0f, 0.1f);
+            running = false;
+            yield break;
+        }
 
         Day++;
 

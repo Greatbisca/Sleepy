@@ -2,18 +2,19 @@ using System.Collections;
 using StarterAssets;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 using UnityEngine.Video;
 
-// Put this on the sofa trigger, next to a RoutineTask (e.g. "Watch TV").
-// When the task is done the player sits down.
+// Put this on the sofa trigger (it needs a collider). Tap E to sit down, any time, as often as you like.
+// The first time also completes the "Watch TV" task, if one is assigned below. That RoutineTask should
+// sit on its OWN object WITHOUT a collider (like GoToWork), so it doesn't compete for the E prompt.
 //
 // NORMAL MORNING: the loop video on the TV just keeps playing. After a few seconds the player can
 // press E to get up. If they stay, sleepiness rises, the head starts to nod, and they fall asleep on
 // the sofa and wake up in bed. That is how the nightmare starts.
 //
 // NIGHTMARE: the news video plays while the player sits, and when it ends they stand up again.
-[RequireComponent(typeof(RoutineTask))]
-public class WatchTvScene : MonoBehaviour
+public class WatchTvScene : MonoBehaviour, IInteractable
 {
     [Tooltip("Empty object at the seat: eye height, blue arrow looking at the TV.")]
     [SerializeField] Transform seatPose;
@@ -31,6 +32,15 @@ public class WatchTvScene : MonoBehaviour
     [SerializeField] float canStandAfter = 5f;
     [Tooltip("Optional: a small 'E' object that appears when the player can get up. Untick it in the Inspector so it starts hidden.")]
     [SerializeField] GameObject standPrompt;
+    [Tooltip("What the stand-up prompt says. Leave empty to keep the text already on the prompt.")]
+    [SerializeField] string standPromptText = "Press E to do something with your life";
+    [SerializeField] float standPromptFontSize = 48f;
+    [Tooltip("Distance from the bottom of the screen (pixels).")]
+    [SerializeField] float standPromptBottomMargin = 90f;
+    [Tooltip("Optional: the 'Watch TV' task. Sitting down completes it the first time.")]
+    [SerializeField] RoutineTask task;
+    [Tooltip("Extra sleepiness per second while sitting here, on top of the normal rise. 0.04 = about 25 seconds from 0 to full by itself.")]
+    [SerializeField] float seatedExtraRisePerSecond = 0.04f;
     [Tooltip("How long the eyes take to close when the player falls asleep.")]
     [SerializeField] float fallAsleepCloseTime = 3f;
     [Tooltip("How far the head drops (degrees) when nodding off at full sleepiness.")]
@@ -42,23 +52,23 @@ public class WatchTvScene : MonoBehaviour
     [SerializeField] float sitDownTime = 2f;
     [SerializeField] float standUpTime = 2f;
 
-    RoutineTask task;
     FirstPersonController controller;
     SleepCamera sleepCamera;
     Sleepiness sleepiness;
     EyeBlink eyes;
+    StarterAssetsInputs inputs;
     AutoWalkToBed autoWalk;
     WakeUpSequence wakeUp;
     Transform head;
     bool running;
     bool ended;
     bool fellAsleep;
+    bool newsWatched;   // the news only plays the first time he sits down in the nightmare
     float glowIntensity;
     float pitchNow, pitchVelocity;
 
     void Start()
     {
-        task = GetComponent<RoutineTask>();
         controller = FindFirstObjectByType<FirstPersonController>();
 
         if (controller == null || seatPose == null || video == null)
@@ -70,6 +80,7 @@ public class WatchTvScene : MonoBehaviour
         sleepCamera = controller.GetComponent<SleepCamera>();
         sleepiness = controller.GetComponent<Sleepiness>();
         eyes = controller.GetComponent<EyeBlink>();
+        inputs = controller.GetComponent<StarterAssetsInputs>();
         autoWalk = controller.GetComponent<AutoWalkToBed>();
         wakeUp = controller.GetComponent<WakeUpSequence>();
         head = controller.CinemachineCameraTarget.transform;
@@ -77,22 +88,62 @@ public class WatchTvScene : MonoBehaviour
         video.playOnAwake = false;
         video.isLooping = false;
         video.loopPointReached += OnVideoEnded;
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged += OnPhaseChanged;
         video.Prepare();   // load it now, so it starts without a hitch
 
         if (screen != null) screen.enabled = false;
-        if (standPrompt != null) standPrompt.SetActive(false);
+        if (standPrompt != null)
+        {
+            if (!string.IsNullOrEmpty(standPromptText))
+            {
+                TMP_Text label = standPrompt.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                {
+                    label.text = standPromptText;
+                    label.textWrappingMode = TextWrappingModes.NoWrap;   // one line, not one letter per line
+                    label.overflowMode = TextOverflowModes.Overflow;
+                    label.alignment = TextAlignmentOptions.Center;
+                    label.color = Color.white;
+                    label.fontSize = standPromptFontSize;
+                    label.enableAutoSizing = false;
+
+                    // Bottom centre of the screen, wide enough for the whole phrase.
+                    RectTransform box = standPrompt.GetComponent<RectTransform>();
+                    if (box != null)
+                    {
+                        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
+                        box.pivot = new Vector2(0.5f, 0f);
+                        box.anchoredPosition = new Vector2(0f, standPromptBottomMargin);
+                        box.sizeDelta = new Vector2(1600f, standPromptFontSize * 1.6f);
+                    }
+
+                    RectTransform text = label.rectTransform;
+                    if (text != box)
+                    {
+                        text.anchorMin = Vector2.zero;
+                        text.anchorMax = Vector2.one;
+                        text.offsetMin = text.offsetMax = Vector2.zero;
+                    }
+                }
+            }
+            standPrompt.SetActive(false);
+        }
         if (tvGlow != null)
         {
             glowIntensity = tvGlow.intensity;
             tvGlow.enabled = false;
         }
 
-        task.Completed += OnTaskCompleted;
+    }
+
+    void OnPhaseChanged(GameFlow.Phase phase)
+    {
+        newsWatched = false;   // a new nightmare (or a new normal day): the news is fresh again
     }
 
     void OnDestroy()
     {
-        if (task != null) task.Completed -= OnTaskCompleted;
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged -= OnPhaseChanged;
         if (video != null) video.loopPointReached -= OnVideoEnded;
     }
 
@@ -101,14 +152,34 @@ public class WatchTvScene : MonoBehaviour
         ended = true;
     }
 
-    void OnTaskCompleted()
+    // Tap E on the sofa. Works any time, even after the task is done.
+    public bool CanInteract => !running && !AlarmClock.AnyRinging && controller != null && (task == null || !task.IsLocked);
+
+    // In Play mode: right-click the "Watch Tv Scene" title > "Why can't I sit?" and read the Console.
+    [ContextMenu("Why can't I sit?")]
+    void WhyCantISit()
     {
-        if (!running) StartCoroutine(Run());
+        Debug.Log("WatchTvScene check: running = " + running +
+                  ", alarm ringing = " + AlarmClock.AnyRinging +
+                  ", player found = " + (controller != null) +
+                  ", task assigned = " + (task != null) +
+                  ", task locked = " + (task != null && task.IsLocked) +
+                  ", RoutineTask also on this object = " + (GetComponent<RoutineTask>() != null) +
+                  ", collider on this object = " + (GetComponent<Collider>() != null));
+    }
+
+    public void Interact()
+    {
+        if (running) return;
+
+        if (task != null && !task.IsDone && !task.IsLocked) task.Interact();   // ticks the task the first time
+        StartCoroutine(Run());
     }
 
     IEnumerator Run()
     {
         running = true;
+        AlarmSequence.Suspended = true;   // no alarm starts ringing while he watches TV
         fellAsleep = false;
         bool nightmare = GameFlow.Instance != null && GameFlow.Instance.IsNightmare;
 
@@ -130,12 +201,25 @@ public class WatchTvScene : MonoBehaviour
 
         if (tvGlow != null) tvGlow.enabled = true;
 
-        if (nightmare) yield return WatchNews();
-        else yield return WatchLoop();
+        Debug.Log("WatchTvScene: sitting down. Nightmare = " + nightmare + ", news already watched = " + newsWatched);
+
+        if (nightmare && !newsWatched)
+        {
+            // The first time in the nightmare: the news plays, once, until it ends.
+            yield return WatchNews();
+            newsWatched = true;
+        }
+        else if (nightmare)
+        {
+            // Every other time in the nightmare: no news. Sit as long as you like, E gets up at once. No falling asleep.
+            yield return WatchLoop(0f, false);
+        }
+        else yield return WatchLoop(canStandAfter, true);
 
         if (fellAsleep)
         {
             yield return FallAsleep(startLocalPos, startLocalRot);
+            AlarmSequence.Suspended = false;
             yield break;
         }
 
@@ -155,11 +239,12 @@ public class WatchTvScene : MonoBehaviour
         if (sleepiness != null) sleepiness.Paused = false;
         if (autoWalk != null) autoWalk.Suspended = false;
 
+        AlarmSequence.Suspended = false;
         running = false;
     }
 
     // Normal morning: the loop keeps playing. E gets up after a few seconds; letting sleepiness max out falls asleep.
-    IEnumerator WatchLoop()
+    IEnumerator WatchLoop(float standAfter, bool canFallAsleep)
     {
         float seated = 0f;
 
@@ -169,14 +254,18 @@ public class WatchTvScene : MonoBehaviour
             SeatSway();
             AnimateGlow();
 
-            if (seated >= canStandAfter)
+            // The sofa makes him drowsier, faster than standing around does (pressing a movement key fights it).
+            bool pressingMove = inputs != null && inputs.move.sqrMagnitude > 0.01f;
+            if (canFallAsleep && sleepiness != null && !pressingMove) sleepiness.Add(seatedExtraRisePerSecond * Time.deltaTime);
+
+            if (seated >= standAfter)
             {
                 if (standPrompt != null && !standPrompt.activeSelf) standPrompt.SetActive(true);
 
                 if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) break;
             }
 
-            if (sleepiness != null && sleepiness.IsMaxed)
+            if (canFallAsleep && sleepiness != null && sleepiness.IsMaxed)
             {
                 fellAsleep = true;
                 break;
@@ -191,8 +280,16 @@ public class WatchTvScene : MonoBehaviour
     // Nightmare: the news plays until it ends, then the player stands up.
     IEnumerator WatchNews()
     {
-        // Make sure the video is ready (it normally is already).
-        for (float wait = 0f; !video.isPrepared && wait < 5f; wait += Time.deltaTime) yield return null;
+        // Make sure the video is ready. If the video object was switched off when the game started
+        // (it only exists in the nightmare), the Prepare() in Start did nothing, so prepare it now.
+        if (!video.gameObject.activeInHierarchy)
+            Debug.LogWarning("WatchTvScene: the news Video Player object is switched off. Check your ModeSwitch lists.");
+        else if (!video.isPrepared)
+            video.Prepare();
+
+        for (float wait = 0f; !video.isPrepared && wait < 8f; wait += Time.deltaTime) yield return null;
+
+        Debug.Log("WatchTvScene: news video prepared = " + video.isPrepared + ", clip/url set = " + (video.clip != null || !string.IsNullOrEmpty(video.url)));
 
         if (video.isPrepared)
         {
@@ -288,6 +385,18 @@ public class WatchTvScene : MonoBehaviour
             }
             SetLoopSound(true);
         }
+    }
+
+    void OnEnable()  { WakeUpSequence.WokeInBed += RestartLoop; }
+    void OnDisable() { WakeUpSequence.WokeInBed -= RestartLoop; AlarmSequence.Suspended = false; }
+
+    // New morning: the TV loop starts again from the beginning.
+    void RestartLoop()
+    {
+        if (loopVideo == null || !loopVideo.gameObject.activeInHierarchy) return;
+        loopVideo.Stop();
+        loopVideo.time = 0;
+        loopVideo.Play();
     }
 
     void SetLoopSound(bool on)

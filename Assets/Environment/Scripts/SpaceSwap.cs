@@ -41,6 +41,10 @@ public class SpaceSwap : MonoBehaviour
     [SerializeField] AudioClip arrivalSound;     // the new space's lights buzzing on
     [SerializeField, Range(0f, 1f)] float soundVolume = 0.8f;
 
+    // Fired at the moment of the blackout: (the space being left, the space being entered).
+    // Scripts like SpaceSilence use it to cut the sounds of the place the player has just left.
+    public static event System.Action<GameSpace, GameSpace> Blackout;
+
     FirstPersonController controller;
     CharacterController body;
     EyeBlink eyes;
@@ -107,6 +111,7 @@ public class SpaceSwap : MonoBehaviour
 
         source.Stop();
         Play(blackoutSound);
+        Blackout?.Invoke(from, target);
 
         // 2. Right away, the screen fades to black.
         yield return ToBlack(fadeToBlackTime);

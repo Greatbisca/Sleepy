@@ -58,6 +58,9 @@ public class HallwayAmbush : MonoBehaviour
     [SerializeField] IntroMessage introMessage;
     [SerializeField] string message = "Stop running away from your responsibilities.";
     [SerializeField] float cutToBlackTime = 0.05f;
+    [Tooltip("When set, being caught ENDS the game: the Ending plays (messages, the title logo) and goes back to the main menu. " +
+             "Leave empty to wake up at home instead.")]
+    [SerializeField] EndingSequence ending;
     [SerializeField] AudioClip caughtSound;
     [SerializeField, Range(0f, 1f)] float caughtVolume = 1f;
 
@@ -269,6 +272,13 @@ public class HallwayAmbush : MonoBehaviour
 
         if (introMessage != null && !string.IsNullOrEmpty(message))
             yield return introMessage.Show(message);
+
+        // The end of the game: the message above, then the Ending (the title, then the main menu).
+        if (ending != null)
+        {
+            ending.RunFromBlack();
+            yield break;
+        }
 
         // Back home, in bed, and the morning starts again.
         if (autoWalk != null) autoWalk.PutInBed();

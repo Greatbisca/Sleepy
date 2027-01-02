@@ -29,10 +29,14 @@ public class RoutineTask : MonoBehaviour, IHoldInteractable
     // Fired every frame the player looks at the task: hold progress 0-1, and whether E is down.
     public event System.Action<float, bool> HoldChanged;
 
+    // Another script can hold this task back (e.g. 'Go to work' waits until breakfast is completely over).
+    public bool HeldBack { get; set; }
+
     public bool IsLocked
     {
         get
         {
+            if (HeldBack) return true;
             if (TaskList.Instance != null && !TaskList.Instance.EarlierStagesDone(stage)) return true;
             if (needsAlarmsOff && AlarmSequence.Instance != null && !AlarmSequence.Instance.AllOff) return true;
             return false;

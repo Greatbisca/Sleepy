@@ -18,6 +18,12 @@ public class BreakfastScene : MonoBehaviour
     [Tooltip("The alarm that starts ringing (and flying) after breakfast, in the nightmare only. Keep it out of the AlarmSequence list.")]
     [SerializeField] AlarmClock flyingClock;
 
+    [Tooltip("Things that are eaten: they disappear once the player has finished eating (the toast, say) and are back on the next day / nightmare.")]
+    [SerializeField] GameObject[] hideAfterEating;
+
+    [Tooltip("The 'Go to work' task. It stays hidden until breakfast is completely over (the flying alarm included), then it appears.")]
+    [SerializeField] RoutineTask goToWork;
+
     [Header("Timing (seconds)")]
     [SerializeField] float sitDownTime = 2f;
     [SerializeField] float eatTime = 10f;            // the clock starts ringing after this long in the seat
@@ -65,6 +71,8 @@ public class BreakfastScene : MonoBehaviour
         }
 
         task.Completed += OnTaskCompleted;
+        task.TaskReset += ShowEatenThings;
+        if (goToWork != null) goToWork.HeldBack = true;
 
         // When the nightmare ends, the flying clock is gone (switching it off also stops its ringing).
         if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged += OnPhaseChanged;
@@ -72,8 +80,16 @@ public class BreakfastScene : MonoBehaviour
 
     void OnDestroy()
     {
-        if (task != null) task.Completed -= OnTaskCompleted;
+        if (task != null) { task.Completed -= OnTaskCompleted; task.TaskReset -= ShowEatenThings; }
         if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged -= OnPhaseChanged;
+    }
+
+    void ShowEatenThings()
+    {
+        if (goToWork != null) goToWork.HeldBack = true;   // a new breakfast is ahead
+
+        foreach (GameObject o in hideAfterEating)
+            if (o != null) o.SetActive(true);
     }
 
     void OnPhaseChanged(GameFlow.Phase phase)
@@ -119,6 +135,10 @@ public class BreakfastScene : MonoBehaviour
             yield return null;
         }
 
+        // The food is eaten.
+        foreach (GameObject o in hideAfterEating)
+            if (o != null) o.SetActive(false);
+
         if (useClock)
         {
             flyingClock.StartRinging();
@@ -140,6 +160,9 @@ public class BreakfastScene : MonoBehaviour
         controller.enabled = true;
         if (sleepCamera != null) sleepCamera.enabled = true;
         if (sleepiness != null) sleepiness.Paused = false;
+
+        // Breakfast (and the flying alarm) is over: now it's time to go to work.
+        if (goToWork != null) goToWork.HeldBack = false;
 
         running = false;
     }
