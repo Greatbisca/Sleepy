@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 7502091737999507933}
   - component: {fileID: 2105475934445121665}
   - component: {fileID: 966902890129034519}
-  - component: {fileID: 2174407268919347359}
+  - component: {fileID: -5463766968805924449}
   - component: {fileID: 2900359249687088500}
   - component: {fileID: 1772854025497944363}
   m_Layer: 0
@@ -113,11 +113,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DigitalClock
   clockManager: {fileID: 0}
-  alarmClock: {fileID: 2174407268919347359}
+  alarmClock: {fileID: 0}
   timeText: {fileID: 6086817932651737126}
   alarmOverlay: {fileID: 5409830587611350924}
   checkpointText: {fileID: 1046595272978454789}
---- !u!114 &2174407268919347359
+--- !u!114 &-5463766968805924449
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -126,10 +126,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1708646278217927071}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0137eadd359da484db08b430b70b08d7, type: 3}
+  m_Script: {fileID: 11500000, guid: 9ac1b0fe47189e4429cbcdc953919696, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AlarmClock
-  sleepinessAfterTurnOff: 0.5
+  m_EditorClassIdentifier: Assembly-CSharp::NewAlarmClock
+  sleepinessStartDelay: 15
+  sleepinessFullTime: 60
 --- !u!82 &2900359249687088500
 AudioSource:
   m_ObjectHideFlags: 0
@@ -141,7 +142,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 9843f18ee4c49bb49a07d537cae32315, type: 3}
+  m_Resource: {fileID: 8300000, guid: f49dcec881c630741911bf20974d62ae, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1

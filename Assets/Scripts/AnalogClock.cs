@@ -3,7 +3,7 @@ using UnityEngine;
 public class AnalogClock : MonoBehaviour
 {
     public ClockManager clockManager; 
-    public AlarmClock alarmClock;
+    public NewAlarmClock alarmClock;
     public Transform hourHand;
     public Transform minuteHand;
  //   public int checkpointInterval = 30;

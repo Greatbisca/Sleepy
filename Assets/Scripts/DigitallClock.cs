@@ -5,7 +5,7 @@ using UnityEngine.Serialization;
 public class DigitalClock : MonoBehaviour
 {
     public ClockManager clockManager;
-    public AlarmClock alarmClock;
+    public NewAlarmClock alarmClock;
     public TextMeshPro timeText;
 
     public GameObject alarmOverlay;

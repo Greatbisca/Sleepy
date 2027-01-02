@@ -352,8 +352,8 @@ GameObject:
   - component: {fileID: 8245809358066859130}
   - component: {fileID: 2443207491761487366}
   - component: {fileID: 7390455461419783633}
+  - component: {fileID: 8161886544625964744}
   - component: {fileID: 2012657105598188940}
-  - component: {fileID: 4490073602434138915}
   - component: {fileID: 23498181035303443}
   m_Layer: 0
   m_Name: Clock
@@ -476,11 +476,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnalogClock
   clockManager: {fileID: 0}
-  alarmClock: {fileID: 4490073602434138915}
+  alarmClock: {fileID: 8161886544625964744}
   hourHand: {fileID: 1831372389365981007}
   minuteHand: {fileID: 3160460690073033496}
   alarmAnimator: {fileID: 2012657105598188940}
   animationSpeed: 1
+--- !u!114 &8161886544625964744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7204761909191260739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ac1b0fe47189e4429cbcdc953919696, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NewAlarmClock
+  sleepinessStartDelay: 15
+  sleepinessFullTime: 60
 --- !u!95 &2012657105598188940
 Animator:
   serializedVersion: 7
@@ -503,19 +517,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &4490073602434138915
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7204761909191260739}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0137eadd359da484db08b430b70b08d7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AlarmClock
-  sleepinessAfterTurnOff: 0.5
 --- !u!82 &23498181035303443
 AudioSource:
   m_ObjectHideFlags: 0
@@ -527,7 +528,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 9843f18ee4c49bb49a07d537cae32315, type: 3}
+  m_Resource: {fileID: 8300000, guid: e51e3bf4e52f8c54fbc4e7bbc0dcb891, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1

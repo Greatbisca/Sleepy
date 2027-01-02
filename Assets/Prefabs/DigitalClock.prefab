@@ -12,9 +12,9 @@ GameObject:
   - component: {fileID: 4700163022320976694}
   - component: {fileID: 8790992221823890932}
   - component: {fileID: 5659850133202661025}
+  - component: {fileID: 220897402648670245}
   - component: {fileID: 8755614224123677998}
   - component: {fileID: 8302857087673781415}
-  - component: {fileID: 850792906712507726}
   m_Layer: 0
   m_Name: DigitalClock
   m_TagString: Untagged
@@ -112,10 +112,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DigitalClock
   clockManager: {fileID: 0}
-  alarmClock: {fileID: 850792906712507726}
+  alarmClock: {fileID: 220897402648670245}
   timeText: {fileID: 390718971701163113}
   alarmOverlay: {fileID: 0}
   checkpointText: {fileID: 0}
+--- !u!114 &220897402648670245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2015016729538971812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ac1b0fe47189e4429cbcdc953919696, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NewAlarmClock
+  sleepinessStartDelay: 15
+  sleepinessFullTime: 60
 --- !u!82 &8755614224123677998
 AudioSource:
   m_ObjectHideFlags: 0
@@ -127,7 +141,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 9843f18ee4c49bb49a07d537cae32315, type: 3}
+  m_Resource: {fileID: 8300000, guid: f91f3b71a3cb6d9489bec6f294729f0a, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
@@ -235,19 +249,6 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -501457052356564807, guid: 9c32538b61fccfa48ac0fff99c6a6fae, type: 3}
---- !u!114 &850792906712507726
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2015016729538971812}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0137eadd359da484db08b430b70b08d7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AlarmClock
-  sleepinessAfterTurnOff: 0.5
 --- !u!1 &2947234996597492562
 GameObject:
   m_ObjectHideFlags: 0
