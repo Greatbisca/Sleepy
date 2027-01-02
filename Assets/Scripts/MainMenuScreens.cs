@@ -1,48 +1,42 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class MainMenuScreens : MonoBehaviour, IPointerClickHandler
+public class MainMenuScreens : MonoBehaviour
 {
     public GameObject fadeObject;
     public Animator fadeAnimator;
     public AudioSource backgroundMusic;
-
-    private bool isPlaying = false;
-
+    
     private void Awake()
-    {
+    {   
+        fadeObject.SetActive(true);
         if (fadeObject != null)
             fadeObject.SetActive(true);
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (isPlaying) return;
 
         StartCoroutine(PlayAnimation());
     }
 
     private IEnumerator PlayAnimation()
     {
-        isPlaying = true;
-
         if (fadeAnimator != null)
         {
-            fadeAnimator.Play("OpeningScreen", 0, 0f);
+            fadeAnimator.Play("Idle", 0, 0f);
 
+            // Wait for the animator to update
             yield return null;
 
-            float duration = fadeAnimator.GetCurrentAnimatorStateInfo(0).length;
-
-            yield return new WaitForSecondsRealtime(duration);
+            // Wait until the animation finishes
+            yield return new WaitUntil(() =>
+                fadeAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime >= 1f
+                && !fadeAnimator.IsInTransition(0)
+            );
         }
-
-        if (backgroundMusic != null)
-            backgroundMusic.Play();
 
         if (fadeObject != null)
             fadeObject.SetActive(false);
+
+        if (backgroundMusic != null)
+            backgroundMusic.Play();
     }
 }
