@@ -247,7 +247,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0137eadd359da484db08b430b70b08d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlarmClock
-  sleepinessAfterTurnOff: 0
+  sleepinessAfterTurnOff: 0.5
 --- !u!1 &2947234996597492562
 GameObject:
   m_ObjectHideFlags: 0

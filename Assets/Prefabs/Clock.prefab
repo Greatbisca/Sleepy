@@ -515,7 +515,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0137eadd359da484db08b430b70b08d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlarmClock
-  sleepinessAfterTurnOff: 0
+  sleepinessAfterTurnOff: 0.5
 --- !u!82 &23498181035303443
 AudioSource:
   m_ObjectHideFlags: 0
