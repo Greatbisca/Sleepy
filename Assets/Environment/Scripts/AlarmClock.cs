@@ -13,6 +13,21 @@ public class AlarmClock : MonoBehaviour, IInteractable
 
     [SerializeField, Range(0f, 1f)] float sleepinessAfterTurnOff = 0f;   // 0 = fully awake again
 
+    [Header("Visibility (for the nightmare alarms)")]
+    [Tooltip("The clock can't be seen until it starts ringing, then it appears.")]
+    [SerializeField] bool hiddenUntilRinging;
+    [Tooltip("Off = the clock stays visible after it has been turned off. On = it disappears again.")]
+    [SerializeField] bool hideWhenTurnedOff;
+
+    Renderer[] renderers;
+
+    void SetVisible(bool visible)
+    {
+        if (renderers == null) renderers = GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer r in renderers)
+            if (r != null) r.enabled = visible;
+    }
+
     public bool IsRinging { get; private set; }
     public float TimeRinging { get; private set; }
 
@@ -32,6 +47,8 @@ public class AlarmClock : MonoBehaviour, IInteractable
 
     void Start()
     {
+        if (hiddenUntilRinging && !IsRinging) SetVisible(false);
+
         // Safety net in case Play On Awake was left on.
         if (!IsRinging && source.isPlaying) source.Stop();
     }
@@ -55,6 +72,7 @@ public class AlarmClock : MonoBehaviour, IInteractable
     // Stops ringing without any of the "player turned it off" effects (used when a new day starts).
     public void ResetAlarm()
     {
+        if (hiddenUntilRinging) SetVisible(false);
         if (!IsRinging) return;
 
         IsRinging = false;
@@ -65,6 +83,8 @@ public class AlarmClock : MonoBehaviour, IInteractable
     public void StartRinging()
     {
         if (IsRinging) return;
+
+        if (hiddenUntilRinging) SetVisible(true);
 
         IsRinging = true;
         TimeRinging = 0f;
@@ -82,6 +102,8 @@ public class AlarmClock : MonoBehaviour, IInteractable
 
         if (Sleepiness.Instance != null)
             Sleepiness.Instance.SetTo(sleepinessAfterTurnOff);
+
+        if (hiddenUntilRinging && hideWhenTurnedOff) SetVisible(false);
 
         TurnedOff?.Invoke();
     }

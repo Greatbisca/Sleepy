@@ -10,7 +10,10 @@ public class SleepEffects : MonoBehaviour
     [SerializeField] Volume volume;
 
     [Header("Walking")]
+    [Tooltip("The walking speed when wide awake. The Move Speed on the First Person Controller is ignored: this one is used.")]
     [SerializeField] float baseMoveSpeed = 2f;
+    [Tooltip("1 = Shift does nothing. 1.5 = holding Shift walks 50% faster (and it still slows down when sleepy).")]
+    [SerializeField, Min(1f)] float sprintMultiplier = 1f;
     [SerializeField, Range(0.1f, 1f)] float slowestMultiplier = 0.45f;
 
     [Header("Screen")]
@@ -63,11 +66,11 @@ public class SleepEffects : MonoBehaviour
         float target = Mathf.Clamp01(Mathf.InverseLerp(effectsStartAt, 1f, sleepiness.Value));
         amount = Mathf.SmoothDamp(amount, target, ref amountVelocity, easeTime);
 
-        // Slower walk. Sprint is locked to walk speed, so Shift does nothing.
+        // Slower walk as sleepiness rises. Sprint follows it, times the Sprint Multiplier (1 = Shift does nothing).
         float speed = baseMoveSpeed * Mathf.Lerp(1f, slowestMultiplier, amount);
         if (MovementLocked) speed = 0f;
         controller.MoveSpeed = speed;
-        controller.SprintSpeed = speed;
+        controller.SprintSpeed = speed * sprintMultiplier;
 
         if (vignette != null)
             vignette.intensity.Override(Mathf.Lerp(0f, maxVignette, amount));

@@ -2,15 +2,15 @@ using UnityEngine;
 
 // Put this on the elevator (it needs a collider). Press E to leave.
 // In the normal morning it works once the "Go to work" task has appeared (every other task is done),
-// and it ends the game. In the nightmare, it can be used at any time, and the player ends up in the office instead.
+// and it starts another morning ("Just another day."). In the nightmare, it can be used at any time,
+// and the player ends up in the office instead.
 public class LeaveHouse : MonoBehaviour, IInteractable
 {
-    [Tooltip("Plays the ending (normal morning).")]
+    [Tooltip("Only used if New Day is empty: plays the ending at the end of a normal morning.")]
     [SerializeField] EndingSequence ending;
     [Tooltip("The jump to the office (nightmare). Set its Delay After Trigger low, like 0.3.")]
     [SerializeField] SpaceSwap nightmareJump;
-    [Tooltip("Starts another morning when the player leaves before the nightmare has happened. " +
-             "Leave empty to go straight to the ending.")]
+    [Tooltip("Starts another morning every time the player leaves in the normal morning.")]
     [SerializeField] NewDay newDay;
     [Tooltip("The 'Go to work' task: an empty object with a RoutineTask (no collider) and the highest Stage. " +
              "It appears in the list when everything else is done, and it is ticked off when the player uses the elevator. " +
@@ -39,9 +39,9 @@ public class LeaveHouse : MonoBehaviour, IInteractable
         {
             if (goToWork != null) goToWork.Interact();   // crosses "Go to work" out
 
-            // Before the nightmare: just another day. After it: the real ending.
-            bool anotherDay = newDay != null && GameFlow.Instance != null && !GameFlow.Instance.NightmareHappened;
-            if (anotherDay) newDay.Run();
+            // Every normal morning ends with another one, until the player falls asleep and the nightmare starts.
+            // (The game itself ends when the player is caught in the office.)
+            if (newDay != null) newDay.Run();
             else if (ending != null) ending.Run();
         }
     }

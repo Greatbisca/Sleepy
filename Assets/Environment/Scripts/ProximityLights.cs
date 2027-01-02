@@ -10,8 +10,10 @@ using UnityEngine;
 // off again, and at most Max Lights On are ever lit at the same time, so the cost stays the same
 // however big the office is.
 //
-// IMPORTANT: lights handled here must NOT also be listed in a GameSpace's Light Roots,
-// or the two scripts will fight over them.
+// It can live next to a GameSpace that also owns these lights: lights far from the player are kept off
+// even if the GameSpace switches them on (e.g. when the player arrives in the office), and the real
+// brightness of every light is remembered before the GameSpace can touch it.
+[DefaultExecutionOrder(-200)]
 public class ProximityLights : MonoBehaviour
 {
     enum LightState { Off, Starting, On }
@@ -31,6 +33,9 @@ public class ProximityLights : MonoBehaviour
     [Header("Lights")]
     [Tooltip("Parents of the lights, for example Office Lights and Hallway Lights. All Lights below them are used.")]
     [SerializeField] Transform[] lightRoots;
+    [Tooltip("Lights under these objects are left alone: they are never switched off by distance " +
+             "(e.g. Hallway Lights, so they stay on). Use it when they sit inside one of the Light Roots.")]
+    [SerializeField] Transform[] ignoreRoots;
     [Tooltip("Optional. The lights only work while the player is in this space.")]
     [SerializeField] GameSpace space;
     [Tooltip("Shadows are the expensive part of a light, especially on the web.")]
@@ -72,11 +77,17 @@ public class ProximityLights : MonoBehaviour
     Transform player;
     float checkTimer;
 
-    void Start()
+    // Runs before every other script's Awake and Start, so the brightness we remember is the real one
+    // (the GameSpace switches its lights off, and sets their intensity to 0, in its own Start).
+    void Awake()
     {
-        FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
-        if (controller != null) player = controller.transform;
+        var ignored = new HashSet<Light>();
+        if (ignoreRoots != null)
+            foreach (Transform root in ignoreRoots)
+                if (root != null)
+                    foreach (Light l in root.GetComponentsInChildren<Light>(true)) ignored.Add(l);
 
+        var seen = new HashSet<Light>();
         var found = new List<Entry>();
         if (lightRoots != null)
         {
@@ -86,7 +97,7 @@ public class ProximityLights : MonoBehaviour
 
                 foreach (Light l in root.GetComponentsInChildren<Light>(true))
                 {
-                    if (l.type == LightType.Directional) continue;
+                    if (l.type == LightType.Directional || ignored.Contains(l) || !seen.Add(l)) continue;
 
                     var e = new Entry { light = l, t = l.transform, intensity = l.intensity };
                     if (disableShadows) l.shadows = LightShadows.None;
@@ -100,6 +111,12 @@ public class ProximityLights : MonoBehaviour
         keys = new float[entries.Length];
         order = new int[entries.Length];
         wanted = new bool[entries.Length];
+    }
+
+    void Start()
+    {
+        FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
+        if (controller != null) player = controller.transform;
 
         sources = new AudioSource[4];
         for (int i = 0; i < sources.Length; i++)
@@ -141,6 +158,9 @@ public class ProximityLights : MonoBehaviour
             Entry e = entries[i];
             e.dist = Vector3.Distance(p, e.t.position);
 
+            // Far from the player and not started: it stays off, whoever else tried to switch it on.
+            if (e.state == LightState.Off && e.light.enabled) e.light.enabled = false;
+
             float limit = e.state == LightState.Off ? turnOnDistance : turnOffDistance;
             wanted[i] = active && e.dist < limit;
 
@@ -168,6 +188,7 @@ public class ProximityLights : MonoBehaviour
     void StartLight(Entry e)
     {
         e.state = LightState.Starting;
+        e.light.enabled = false;   // dark until its flicker begins
         e.delay = UnityEngine.Random.Range(startDelay.x, startDelay.y);
         e.flicker = UnityEngine.Random.Range(flickerSeconds.x, flickerSeconds.y);
         e.nextToggle = 0f;

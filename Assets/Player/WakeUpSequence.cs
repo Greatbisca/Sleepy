@@ -24,6 +24,11 @@ public class WakeUpSequence : MonoBehaviour
     [Header("Message")]
     [Tooltip("Text shown on the black screen before the eyes open (also when waking up again after the pull to bed).")]
     [SerializeField] IntroMessage introMessage;
+    [Tooltip("Optional: a different message for each morning. Element 0 = the first morning, element 1 = the second... " +
+             "After the last one, the last one repeats. Empty = the message already on the Intro Message object.")]
+    [SerializeField] string[] messagesByDay;
+    [Tooltip("Shown every time he wakes up in the nightmare. Empty = the normal message.")]
+    [SerializeField] string nightmareMessage = "";
     [Tooltip("Big title shown as you wake up (the name comes from the space you start in).")]
     [SerializeField] AreaTitle areaTitle;
 
@@ -88,8 +93,12 @@ public class WakeUpSequence : MonoBehaviour
     }
 
     // Plays the intro again: back in bed, eyes shut, sleepiness reset.
+    // Fired every time he wakes up in bed again (new day, or after falling asleep): lights off, TV restarts...
+    public static event System.Action WokeInBed;
+
     public void Replay()
     {
+        WokeInBed?.Invoke();
         StopAllCoroutines();
         controller.enabled = false;
 
@@ -110,7 +119,16 @@ public class WakeUpSequence : MonoBehaviour
         head.SetPositionAndRotation(lyingPose.position, lyingPose.rotation);
         eyes.Hold(1f);
         if (effects != null) effects.ExtraBlur = 1f;   // everything is a blur when the eyes first open
-        if (introMessage != null) yield return introMessage.Show();
+        if (introMessage != null)
+        {
+            string text = null;
+            if (GameFlow.Instance != null && GameFlow.Instance.IsNightmare) text = nightmareMessage;
+            else if (messagesByDay != null && messagesByDay.Length > 0)
+                text = messagesByDay[Mathf.Clamp(NewDay.Day - 1, 0, messagesByDay.Length - 1)];
+
+            if (string.IsNullOrEmpty(text)) yield return introMessage.Show();
+            else yield return introMessage.Show(text);
+        }
         yield return new WaitForSeconds(eyesClosedTime);
 
         // The area title pops up as you wake.

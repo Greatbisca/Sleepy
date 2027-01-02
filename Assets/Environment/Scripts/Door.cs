@@ -33,15 +33,25 @@ public class Door : MonoBehaviour, IInteractable
     [Tooltip("With the task above: in the nightmare the door is never locked.")]
     [SerializeField] bool openInNightmare = true;
 
+    [Header("Nightmare")]
+    [Tooltip("In the nightmare this door is already open when it starts. It's closed again when the nightmare is over.")]
+    [SerializeField] bool startsOpenInNightmare;
+
     [Header("Sound (all optional)")]
     [SerializeField] AudioClip openSound;
     [SerializeField] AudioClip closeSound;
     [SerializeField] AudioClip lockedSound;
+    [Tooltip("Played when the door is slammed by a script (e.g. the bathroom scene). Falls back to the close sound.")]
+    [SerializeField] AudioClip slamSound;
     [SerializeField, Range(0f, 1f)] float volume = 0.8f;
 
     Quaternion closedRot, openRot;
     float progress;   // 0 = closed, 1 = open
     float target;
+    bool ignoringPlayer;
+    CharacterController playerBody;
+    Collider[] doorColliders;
+    bool slamming;   // closing fast
     AudioSource source;
 
     public bool IsOpen => target > 0.5f;
@@ -75,11 +85,33 @@ public class Door : MonoBehaviour, IInteractable
         source.maxDistance = 15f;
     }
 
+    void Start()
+    {
+        if (!startsOpenInNightmare || GameFlow.Instance == null) return;
+
+        GameFlow.Instance.PhaseChanged += OnPhaseChanged;
+        if (GameFlow.Instance.IsNightmare) OpenNow();
+    }
+
+    void OnDestroy()
+    {
+        if (GameFlow.Instance != null) GameFlow.Instance.PhaseChanged -= OnPhaseChanged;
+    }
+
+    void OnPhaseChanged(GameFlow.Phase phase)
+    {
+        if (phase == GameFlow.Phase.Nightmare) OpenNow();
+        else { target = progress = 0f; transform.localRotation = closedRot; }
+    }
+
     void Update()
     {
-        if (Mathf.Approximately(progress, target)) return;
+        if (Mathf.Approximately(progress, target)) { slamming = false; IgnorePlayer(false); return; }
 
-        progress = Mathf.MoveTowards(progress, target, Time.deltaTime / Mathf.Max(0.05f, openTime));
+        IgnorePlayer(true);   // while it swings the door never pushes the player
+
+        float time = slamming ? 0.14f : Mathf.Max(0.05f, openTime);
+        progress = Mathf.MoveTowards(progress, target, Time.deltaTime / time);
         transform.localRotation = Quaternion.Slerp(closedRot, openRot, Mathf.SmoothStep(0f, 1f, progress));
     }
 
@@ -97,6 +129,7 @@ public class Door : MonoBehaviour, IInteractable
     public void Open()
     {
         if (IsOpen || IsLocked) return;
+        slamming = false;
         target = 1f;
         Play(openSound);
     }
@@ -106,6 +139,38 @@ public class Door : MonoBehaviour, IInteractable
         if (!IsOpen) return;
         target = 0f;
         Play(closeSound);
+    }
+
+    // The swinging door must not shove the player back: while it moves, they pass through each other.
+    void IgnorePlayer(bool ignore)
+    {
+        if (ignore == ignoringPlayer) return;
+
+        if (playerBody == null) playerBody = FindFirstObjectByType<CharacterController>();
+        if (playerBody == null) return;
+        if (doorColliders == null) doorColliders = GetComponentsInChildren<Collider>();
+
+        foreach (Collider c in doorColliders)
+            if (c != null) Physics.IgnoreCollision(c, playerBody, ignore);
+
+        ignoringPlayer = ignore;
+    }
+
+    // Snaps open at once, no sound (used when something is waiting in the doorway).
+    public void OpenNow()
+    {
+        slamming = false;
+        target = progress = 1f;
+        transform.localRotation = openRot;
+    }
+
+    // Slams shut, fast and loud.
+    public void Slam()
+    {
+        if (!IsOpen) return;
+        slamming = true;
+        target = 0f;
+        Play(slamSound != null ? slamSound : closeSound);
     }
 
     public void Unlock() { locked = false; }
